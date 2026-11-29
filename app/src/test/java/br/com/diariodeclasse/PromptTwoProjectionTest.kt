@@ -75,6 +75,9 @@ class PromptTwoProjectionTest {
             listOf("Nº da chamada","Nome completo","28/08 • 1º horário","28/08 • 2º horário","29/08 • 1º horário"),
             listOf(1,a.name,"P","F","FJ"),listOf(2,b.name,null,null,null),listOf(3,t.name,"F",null,null))
         val expected=buildJsonArray{add(buildJsonObject{
+            put("xlsxSheets",buildJsonArray{AttendanceWorkbookSheets.build(table).forEach{s->add(buildJsonObject{
+                put("name",s.name);put("columns",s.table.columns.size);put("rows",buildJsonArray{s.rows().forEach{row->add(buildJsonArray{row.forEach{cell->add(cell.number?.let(::JsonPrimitive)?:cell.text?.let(::JsonPrimitive)?:JsonNull)}})}})
+            })}})
             put("name",name);put("columns",5);put("rows",buildJsonArray{rows.forEach{row->add(buildJsonArray{row.forEach{v->add(when(v){null->JsonNull;is Number->JsonPrimitive(v);else->JsonPrimitive(v.toString())})}})}})
             put("notes",JsonArray(emptyList()));put("allNotes",JsonArray(emptyList()))
         })};File(folder,"expected.json").writeText(expected.toString())

@@ -3,6 +3,9 @@ package br.com.diariodeclasse.export
 import br.com.diariodeclasse.data.*
 import br.com.diariodeclasse.reports.SchoolReports
 import java.time.LocalDate
+import java.time.YearMonth
+import br.com.diariodeclasse.domain.SchoolRules
+import br.com.diariodeclasse.reports.FrequencySummary
 import java.time.format.DateTimeFormatter
 
 /** Chamada por horário; usa o mesmo histórico elegível dos relatórios, sem gravar nada. */
@@ -27,7 +30,25 @@ object AttendanceExportProjection {
         val records=students.map{student->ExportRecord(student.id,listOf(ExportCell.number(student.number,NumberStyle.INTEGER),ExportCell.text(student.name))+lessons.map{
             histories.getValue(student.id)[it.lesson.id]?.mark?.takeIf{it in setOf("P","F","FJ")}?.let(ExportCell::text) ?: ExportCell.EMPTY
         })}
+        val summaryColumns=listOf(ExportColumn("number","Nº da chamada"),ExportColumn("name","Nome completo"))+
+            listOf("performed" to "Aulas realizadas elegíveis","valid" to "Registros válidos","present" to "Presenças",
+                "absent" to "Faltas","justified" to "Faltas justificadas","effective" to "Faltas efetivas",
+                "nr" to "Não registrados","percent" to "Frequência (%)").map{ExportColumn(it.first,it.second)}
+        val summaryRecords=students.map{student->
+            // The exact same eligible history as the daily matrix; the existing domain
+            // function remains the only source of frequency mathematics, including FJ.
+            val f=FrequencySummary.from(SchoolRules.frequency(start,end,histories.getValue(student.id).values.map{
+                SchoolRules.AttendanceEntry(it.lesson.date,it.lesson.state,it.mark)
+            },c.countJustified),c.countJustified)
+            ExportRecord(student.id,listOf(ExportCell.number(student.number,NumberStyle.INTEGER),ExportCell.text(student.name))+
+                listOf(f.performed,f.valid,f.present,f.absent,f.justified,f.effectiveAbsences,f.unregistered).map{ExportCell.number(it,NumberStyle.INTEGER)}+
+                ExportCell.number(f.percent,NumberStyle.PERCENT))
+        }
+        val summary=ExportTable("Noctua • ${c.name} • ${c.subject} • ${c.year} • Resumo da chamada • $start a $end",
+            ExportOptions(model=ExportModel.FREQUENCY,term=null),summaryColumns,summaryRecords)
+        val workbook=AttendanceWorkbookLayout(c.name,c.subject,c.year,start,end,
+            lessons.associate{"lesson:${it.lesson.id}" to YearMonth.from(LocalDate.parse(it.lesson.date))},summary,c.countJustified)
         return ExportTable("Noctua • ${c.name} • ${c.subject} • ${c.year} • Chamada • $start a $end",
-            ExportOptions(model=ExportModel.FREQUENCY,term=null),columns,records)
+            ExportOptions(model=ExportModel.FREQUENCY,term=null),columns,records,attendance=workbook)
     }
 }

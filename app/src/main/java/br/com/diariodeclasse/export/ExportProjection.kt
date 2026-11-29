@@ -15,7 +15,10 @@ data class ExportCell(val text:String?=null,val number:Double?=null,val style:Nu
 }
 data class ExportColumn(val key:String,val label:String,val grade:Boolean=false,val maximum:Double?=null)
 data class ExportRecord(val enrollmentId:String?,val cells:List<ExportCell>)
-data class ExportTable(val title:String,val options:ExportOptions,val columns:List<ExportColumn>,val records:List<ExportRecord>,val layout:SheetLayout=SheetLayout.STANDARD) {
+/** XLSX-only metadata. It is never persisted or used by CSV/TSV/preview. */
+data class AttendanceWorkbookLayout(val className:String,val subject:String,val year:Int,val start:String,val end:String,
+    val lessonMonths:Map<String,java.time.YearMonth>,val summary:ExportTable,val countJustified:Boolean)
+data class ExportTable(val title:String,val options:ExportOptions,val columns:List<ExportColumn>,val records:List<ExportRecord>,val layout:SheetLayout=SheetLayout.STANDARD,val attendance:AttendanceWorkbookLayout?=null) {
     fun rows(onlyGrades:Boolean=false,allGrades:Boolean=false):List<List<ExportCell>> {
         val indices=columns.indices.filter{!onlyGrades||(if(allGrades)columns[it].grade else columns[it].key.endsWith(":current"))}
         if(indices.isEmpty())return emptyList()

@@ -13,23 +13,27 @@ for case in cases:
     name=case['name'];expected=case['rows'];width=case['columns'];xlsx=root/(name+'.xlsx')
     with zipfile.ZipFile(xlsx) as z:
         assert z.testzip() is None and 'xl/worksheets/sheet1.xml' in z.namelist()
-    book=openpyxl.load_workbook(xlsx,data_only=False);sheet=book.active
-    assert sheet.max_row==max(1,len(expected)) and sheet.max_column==width,(name,sheet.max_row,sheet.max_column)
-    assert not sheet.protection.sheet
+    book=openpyxl.load_workbook(xlsx,data_only=False)
+    sheets=case.get('xlsxSheets',[dict(name='Noctua',rows=expected,columns=width)])
+    assert book.sheetnames==[s['name']for s in sheets],(name,book.sheetnames)
     dates={}
-    for r,row in enumerate(expected,1):
-        for c,value in enumerate(row,1):
-            cell=sheet.cell(r,c)
-            if isinstance(cell.value,datetime):
-                assert isinstance(value,(int,float)) and cell.number_format=='dd/mm/yyyy'
-                assert equal(openpyxl.utils.datetime.to_excel(cell.value,book.epoch),value),(name,cell.coordinate)
-                dates[(r,c)]=cell.value.strftime('%d/%m/%Y')
-                continue
-            assert equal(cell.value,value),(name,cell.coordinate,cell.value,value)
-            if isinstance(value,(int,float)):
-                assert cell.data_type=='n'
-                if cell.number_format!='General':assert '0.00' in cell.number_format
-            assert cell.data_type!='f'
+    for definition in sheets:
+        sheet=book[definition['name']];sheet_expected=definition['rows']
+        assert sheet.max_row==max(1,len(sheet_expected)) and sheet.max_column==definition['columns'],(name,sheet.title,sheet.max_row,sheet.max_column)
+        assert not sheet.protection.sheet
+        for r,row in enumerate(sheet_expected,1):
+            for c,value in enumerate(row,1):
+                cell=sheet.cell(r,c)
+                if isinstance(cell.value,datetime):
+                    assert isinstance(value,(int,float)) and cell.number_format=='dd/mm/yyyy'
+                    assert equal(openpyxl.utils.datetime.to_excel(cell.value,book.epoch),value),(name,cell.coordinate)
+                    dates[(r,c)]=cell.value.strftime('%d/%m/%Y')
+                    continue
+                assert equal(cell.value,value),(name,sheet.title,cell.coordinate,cell.value,value)
+                if isinstance(value,(int,float)):
+                    assert cell.data_type=='n'
+                    if cell.number_format!='General':assert '0.00' in cell.number_format
+                assert cell.data_type!='f'
     csv_bytes=(root/(name+'.csv')).read_bytes();assert csv_bytes.startswith(b'\xef\xbb\xbf')
     for suffix,delimiter,rows in [('.csv',';',expected),('.tsv','\t',expected),('-notes.tsv','\t',case['notes']),('-all-notes.tsv','\t',case['allNotes'])]:
         text=(root/(name+suffix)).read_bytes().decode('utf-8-sig')

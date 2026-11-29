@@ -131,7 +131,7 @@ class ExportPresentationTest {
                 assertEquals(SpreadsheetWriter.clipboard(table),ExportPresentation.copy(table,p))
                 assertEquals(SpreadsheetWriter.clipboard(table,true),ExportPresentation.copy(table,p.copy(copyMode="Somente notas vigentes")))
                 fun matrix(rows:List<List<ExportCell>>)=buildJsonArray{rows.forEach{row->add(buildJsonArray{row.forEach{cell->add(cell.number?.let(::JsonPrimitive)?:cell.text?.takeIf{it.isNotEmpty()}?.let(::JsonPrimitive)?:JsonNull)}})}}
-                add(buildJsonObject{put("name",name);put("columns",table.columns.size);put("rows",matrix(table.rows()));put("notes",matrix(table.rows(true)));put("allNotes",matrix(table.rows(true,true)))})
+                add(buildJsonObject{if(kind==SpreadsheetKind.ATTENDANCE)put("xlsxSheets",buildJsonArray{AttendanceWorkbookSheets.build(table).forEach{s->add(buildJsonObject{put("name",s.name);put("columns",s.table.columns.size);put("rows",matrix(s.rows()))})}});put("name",name);put("columns",table.columns.size);put("rows",matrix(table.rows()));put("notes",matrix(table.rows(true)));put("allNotes",matrix(table.rows(true,true)))})
             }
         }
         File(folder,"expected.json").writeText(cases.toString());assertEquals(48,cases.size)
