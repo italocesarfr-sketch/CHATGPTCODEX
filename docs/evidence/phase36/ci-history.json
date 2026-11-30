@@ -1,0 +1,121 @@
+[
+  {
+    "run_id": 46348657245,
+    "passed": 10,
+    "failed": 4,
+    "not_completed_or_not_reached": 20,
+    "ignored": 0,
+    "cause": "Two Compose measure failures, then two trigger collisions in synthetic fixture cleanup"
+  },
+  {
+    "run_id": 46349673705,
+    "passed": 7,
+    "failed": 1,
+    "not_completed_or_not_reached": 26,
+    "ignored": 0,
+    "cause": "Compose process ended during position 28; 27 commits and advances had been confirmed"
+  },
+  {
+    "run_id": 46350625153,
+    "passed": 1,
+    "failed": 1,
+    "not_completed_or_not_reached": 32,
+    "ignored": 0,
+    "cause": "36-student native proof passed; order label lookup failed before grade edits"
+  },
+  {
+    "run_id": 46351304590,
+    "passed": 1,
+    "failed": 1,
+    "not_completed_or_not_reached": 32,
+    "ignored": 0,
+    "cause": "36-student native proof passed; search header not present after dropdown"
+  },
+  {
+    "run_id": 46352037868,
+    "passed": 0,
+    "failed": 1,
+    "not_completed_or_not_reached": 33,
+    "ignored": 0,
+    "cause": "Initial field occluded in a plain ComponentActivity; not an automatic Next failure"
+  },
+  {
+    "run_id": 46352982439,
+    "blocks": [
+      {
+        "block": "native-filter",
+        "passed": 1,
+        "failed": 0,
+        "process_crashed": false
+      },
+      {
+        "block": "native-keyboard",
+        "passed": 1,
+        "failed": 0,
+        "process_crashed": false
+      },
+      {
+        "block": "navigation",
+        "passed": 10,
+        "failed": 2,
+        "process_crashed": true
+      }
+    ],
+    "conclusion": "FAILURE",
+    "cause": "Both native cases passed with MainActivity; remaining Compose keyboard cases still caused measure reentrancy",
+    "regressions_20": "not reached",
+    "passed": 12,
+    "failed": 2,
+    "ignored": 0,
+    "not_reached": 20
+  },
+  {
+    "run_id": 46354000080,
+    "passed": 5,
+    "failed": 3,
+    "ignored": 0,
+    "not_reached": 26,
+    "cause": "Two backward-header preparation failures; terminal stale/missing-node query after Done",
+    "cases": [
+      {
+        "case": "failedSameValueWriteBlocksEvenIfAnotherCommandClearsTheGlobalError",
+        "status": 0
+      },
+      {
+        "case": "filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent",
+        "status": -2
+      },
+      {
+        "case": "thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites",
+        "status": -2
+      },
+      {
+        "case": "historicalReadOnlyStudentIsSkippedInTheDisplayedSequence",
+        "status": 0
+      },
+      {
+        "case": "orderChangedWhileSavingCancelsTheOldTarget",
+        "status": -2
+      },
+      {
+        "case": "filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes",
+        "status": 0
+      },
+      {
+        "case": "invalidDoesNotAdvanceAndDecimalZeroAndEmptyKeepTheirMeaning",
+        "status": 0
+      },
+      {
+        "case": "physicalEnterUsesTheSameConfirmedNavigation",
+        "status": 0
+      }
+    ]
+  },
+  {
+    "run_id": 46402246058,
+    "passed": 34,
+    "failed": 0,
+    "ignored": 0,
+    "conclusion": "SUCCESS"
+  }
+]

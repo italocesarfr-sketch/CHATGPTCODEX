@@ -10,8 +10,8 @@
     "persistedGrades": 36,
     "exactStudentIdsAndValuesOnRoomReopen": true,
     "zeroPreserved": true,
-    "realImeVisibleThroughout": true,
-    "noManualScrollAfterFirstStudent": true
+    "noManualScrollAfterFirstStudent": true,
+    "realImeVisibleAtEachConfirmedAdvance": true
   },
   "failure": "Native order-label lookup before any grade edit in the filtered scenario",
   "notReached": {

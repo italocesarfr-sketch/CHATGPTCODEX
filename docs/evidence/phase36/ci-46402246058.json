@@ -1,0 +1,82 @@
+{
+  "run_id": 46402246058,
+  "code": "809a6f14a75b5c1f25d079ab5f66d95443f68599",
+  "conclusion": "SUCCESS",
+  "app_tree": "2f26241cb9c3bfc912160ed21b8d670e1d2193bc",
+  "artifact_id": 15370626868,
+  "artifact_zip_sha256": "e977e5db2a17663813d71ac646de6309cda4c6a763cdabcf175fcb14c455898d",
+  "JVM": {
+    "tests": 349,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5
+  },
+  "Android": {
+    "native-keyboard": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "instrumentation_seconds": 43.918
+    },
+    "navigation": {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "instrumentation_seconds": 7.368
+    },
+    "regressions": {
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "instrumentation_seconds": 24.977
+    }
+  },
+  "native_keyboard_cases": [
+    {
+      "case": "failedSameValueWriteBlocksEvenIfAnotherCommandClearsTheGlobalError",
+      "status": 0
+    },
+    {
+      "case": "filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent",
+      "status": 0
+    },
+    {
+      "case": "thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites",
+      "status": 0
+    },
+    {
+      "case": "historicalReadOnlyStudentIsSkippedInTheDisplayedSequence",
+      "status": 0
+    },
+    {
+      "case": "orderChangedWhileSavingCancelsTheOldTarget",
+      "status": 0
+    },
+    {
+      "case": "filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes",
+      "status": 0
+    },
+    {
+      "case": "invalidDoesNotAdvanceAndDecimalZeroAndEmptyKeepTheirMeaning",
+      "status": 0
+    },
+    {
+      "case": "physicalEnterUsesTheSameConfirmedNavigation",
+      "status": 0
+    }
+  ],
+  "real_ime_visible_at_each_confirmed_advance": true,
+  "local_sql_writes_for_36_edits": 36,
+  "all_36_student_ids_and_values_reopened": true,
+  "independent_xlsx_reader": {
+    "jvm_files": 90,
+    "android_files": 1,
+    "android_students": 36,
+    "android_sheets": 4,
+    "passed": true
+  },
+  "hosted_requests": 0,
+  "permanent_signing_used": false,
+  "manual_physical_device_validation": false,
+  "impeccable_detector": []
+}

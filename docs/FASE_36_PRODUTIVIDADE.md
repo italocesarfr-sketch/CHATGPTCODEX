@@ -1,127 +1,153 @@
 # Fase 3.6 — produtividade do professor
 
-Referências: Issues #1 e #2. Branch `feature/teacher-ux-navigation-036`,
-base `feature/attendance-monthly-xlsx-035` / `ec9a9c5`.
+Referências: [Issue #1](https://github.com/italocesarfr-sketch/CHATGPTCODEX/issues/1)
+e [Issue #2](https://github.com/italocesarfr-sketch/CHATGPTCODEX/issues/2).
+Branch `feature/teacher-ux-navigation-036`, derivada de
+`feature/attendance-monthly-xlsx-035` / `ec9a9c5`. Evidências conferidas em 30/11/2026.
 
-**Em validação: a CI completa ainda não foi aprovada. APK paralelo não gerado.**
+**Implementação e CI pertinente aprovadas. APK paralelo em geração; homologação
+física e liberação oficial não realizadas.**
 
 ## Implementação
 
-`894f4e7` — o componente compartilhado SchoolCalendar conserva o seletor dos
-12 meses e acrescenta duas setas de 48 dp com nomes acessíveis. Janeiro e dezembro
-desabilitam, respectivamente, anterior/próximo: o ano permanece o da turma.
-Chamada e Diário recebem a mesma alteração, sem novos callbacks acadêmicos.
+- `894f4e7` — SchoolCalendar mantém o seletor dos 12 meses e adiciona setas anterior/
+  próximo, com alvos de 48 dp e descrições acessíveis. Janeiro/dezembro desabilitam
+  a saída do intervalo; o ano continua sendo `c.year`. Chamada e Diário usam o mesmo
+  componente. Mudar o mês não abre datas nem grava dados acadêmicos.
+- `570761a`, complementado por `8688809` — notas usam Next/Done e Enter físico. O
+  próximo aluno é escolhido por ID na ordem atualmente exibida, respeitando busca,
+  ordenação e histórico somente leitura. A lista rola antes de focar o próximo
+  campo; o teclado permanece disponível. O último aluno encerra foco/teclado.
 
-`570761a` — notas usam Next/Done e Enter físico. O alvo é calculado na lista
-exibida, por ID estável, respeitando busca, ordem e remanejados somente leitura.
-O próximo aluno é trazido para a área visível antes de receber foco; o teclado
-permanece aberto. No fim da lista, Done encerra foco/teclado.
+O onValueChange continua realizando um autosave por edição válida. O ViewModel
+acompanha o commit dessa mesma operação com um ticket em memória; não é uma nova
+fila persistente ou recibo do protocolo remoto. Enter espera a fila existente,
+verifica falhas e relê o valor no Room, **sem salvar novamente**. O foco é solicitado
+fora da passagem de medição, na fila UI Android. Mudança de filtro, ordem, edição
+ou foco cancela o destino antigo.
 
-O onValueChange conserva uma única gravação automática por edição válida. Um
-recibo em memória no ViewModel acompanha apenas o commit dessa gravação existente;
-não é uma fila nova nem recibo do protocolo remoto. Enter aguarda a fila existente,
-confere falhas e relê o valor persistido no Room, sem gravá-lo novamente. Mudanças
-de filtro, ordem, edição ou foco cancelam o destino antigo. Falha bloqueia avanço
-mesmo se a nota já coincidir com o valor anterior e outro comando limpar o erro
-visual global. Retry continua sendo o mecanismo existente.
+Falha impede o avanço mesmo se o valor já coincidir com o anterior no banco e outro
+comando limpar o erro global. O mecanismo existente de retry pode confirmar o
+mesmo ticket. Zero, vazio/nulo e decimais preservam as regras anteriores. Valor
+inválido permanece no campo, não grava e não avança. Não se promete durabilidade de
+uma intenção ainda não confirmada pelo Room diante da morte do processo.
 
-Zero, vazio/nulo e decimais mantêm sua representação anterior. Valor inválido
-permanece no campo, não grava e não avança. O aplicativo continua salvando durante
-a edição, e não somente ao pressionar Enter; não se promete durabilidade de uma
-intenção ainda não confirmada pelo Room em caso de morte do processo.
+## CI aprovada e evidências
 
-## Escopo preservado
+[Execução 46402246058](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46402246058):
+**SUCCESS**, código `809a6f14a75b5c1f25d079ab5f66d95443f68599`.
+Árvore `app/`: `2f26241cb9c3bfc912160ed21b8d670e1d2193bc`.
 
-Sem mudanças em entidades/migrações Room, Repository, DiaryCommands, SQL, contratos
-ou engine de sincronização, autorização, autenticação/OTP ou XLSX mensal. Não houve
-requisição hospedada, uso de dados reais, assinatura permanente ou instalação em
-AVD existente. Os APKs debug dos testes são instalados somente em AVD novo exclusivo
-da CI, com rede desligada. Não são entregas do aplicativo oficial.
+| Bateria | Aprovados | Falhos/erros | Ignorados/condicionais |
+| --- | ---: | ---: | ---: |
+| JVM completa | 344 | 0 | 5 |
+| Teclado nativo / Room | 8 | 0 | 0 |
+| Calendário e preservação Room | 6 | 0 | 0 |
+| Regressões Android pertinentes | 20 | 0 | 0 |
+| Leitor independente JVM | 90 XLSX | 0 | 0 |
+| Leitor independente Android | 1 XLSX / 36 alunos / 4 abas | 0 | 0 |
 
-## Testes e evidências
+Total Android: **34 casos**, com 34 códigos nativos de aprovação. Conferidos também
+os resumos finais de cada instrumentação, a ausência de crash/assumptions e os
+XMLs JVM. Os cinco condicionais JVM são H01–H04 e SupabaseLiveAuthTest hospedados;
+sem credenciais/autorização nesta tarefa, não foram executados nem contados como
+aprovados. Não foram repetidas as baterias completas de SQL/HTTP A–E, que não foram
+alteradas por essa melhoria de UI.
 
-A primeira CI, [46348657245](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46348657245),
-falhou: 10/14 casos Android aprovados, quatro falhos, nenhum ignorado. Os quatro
-casos do calendário passaram. Dois casos de notas encontraram reentrada em
-`performMeasureAndLayout` no relógio de frames do Compose; a limpeza interrompida
-por essa falha deixou gatilhos sintéticos e causou duas colisões na preparação dos
-casos seguintes. As 20 regressões adicionais não foram executadas nesse run devido
-ao gate anterior falho; não se contam como aprovadas ou ignoradas.
+Os oito casos de notas usam MainActivity real, Room, IME, acessibilidade nativa e
+Choreographer, sem relógio artificial do Compose. Cobrem: 36 alunos sem rolagem
+manual depois do primeiro, campo acima do teclado em cada avanço, Enter físico,
+zero/nulo/decimal/inválido, filtro e ordem, último aluno, remanejado somente leitura,
+edições pendentes durante mudança de filtro/ordem e falha SQLite sintética.
 
-`8688809` removeu a dependência do callback de frame para focar/realocar: espera o
-alvo entrar no layout e agenda a ação na próxima passagem da fila UI Android,
-fora da medição. Não usa atraso arbitrário, repetição ilimitada ou aumento de timeout.
-A fixture agora garante a retirada dos seus gatilhos em `finally`, mesmo quando a
-verificação UI falha, e conserva todas as asserções. Acrescenta registro sanitizado
-de etapa/posição e a asserção de que a ordem alterada não foca o alvo antigo.
+A auditoria SQL local contou **36 gravações para 36 edições**, sem gravação adicional
+por Enter. Outra instância Room reabriu os mesmos 36 IDs e todos os valores exatos,
+incluindo zero. O caso de falha confirma zero gravações antes do retry e uma após
+retry, sem duplicação por Next. Os dois consumidores reais do calendário comparam
+o snapshot acadêmico completo antes/depois, incluindo notas, FJ e diário.
 
-A segunda CI, [46349673705](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46349673705),
-ainda falhou: sete casos aprovados, um falho, seis não concluídos por encerramento
-do processo durante o layout; as 20 regressões não chegaram a executar. O registro
-de etapas confirmou 27 entradas/avanços, com falha após a ação na posição 28.
-A postagem fora do frame, isoladamente, não encerrou o problema do executor.
+As 20 regressões incluem as 19 da Fase 3.5 e a busca/ordenação/draft inválido com
+recriação de Activity. XLSX mensais e modelos anteriores, CSV/TSV e planos foram
+lidos independentemente com openpyxl 3.1.5. O arquivo produzido no Android também
+foi baixado e conferido novamente localmente.
 
-`0d6179f` transferiu os mesmos dois cenários longos para o executor nativo já usado
-nas fases comerciais. Reutiliza Accessibility ACTION_IME_ENTER, foco real, IME real,
-Room e Choreographer, sem instalar relógio artificial do Compose. As asserções foram
-preservadas e ampliadas: o campo deve estar inteiramente acima da janela IME.
-A regra existente continua usando MainActivity por padrão; o parâmetro opcional
-ComponentActivity atende somente a este teste de componente. Sem alterar auth ou
-inicialização dos testes comerciais anteriores.
+[Artefato completo](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46402246058/artifacts/15370626868).
+ZIP SHA-256: `e977e5db2a17663813d71ac646de6309cda4c6a763cdabcf175fcb14c455898d`.
+[Contagens/casos](evidence/phase36/ci-46402246058.json),
+[reabertura do Room](evidence/phase36/room-reopen.txt).
 
-Na [CI 46350625153](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46350625153),
-o cenário nativo de 36 alunos **passou**: 36 gravações SQL, 36 IDs/valores exatos
-reabertos em outra instância Room, nota zero, foco/rolagem e teclado real verificados.
-O cenário filtrado falhou antes de editar notas: a localização da etiqueta de
-ordenação exigia que o nó do texto fosse clicável e não aguardava sua publicação.
-Uma aprovação parcial não libera o APK; 12 casos adicionais e 20 regressões não
-foram alcançados nesse run.
+Capturas reais inspecionadas, somente dados fictícios:
 
-`47de0f2` mantém a exigência de um único alvo UI, aguarda a etiqueta e resolve seu
-ancestral acionável/visível, inclusive ACTION_CLICK, usando acessibilidade nativa.
-Não modifica a tela ou as expectativas de notas. Compilação Android local passou.
-A [CI 46351304590](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46351304590)
-está em andamento; falta confirmar seus três blocos: nativo 2, navegação 12 e
-regressões 20. Nenhum caso foi marcado como ignorado para superar essas falhas.
+- [Calendário em fonte 1,6](evidence/phase36/calendar-font16.png).
+- [Próximo aluno com teclado aberto](evidence/phase36/grade-next-keyboard.png).
+- [Último aluno e teclado encerrado](evidence/phase36/grade-last-done.png).
+- [Filtro e ordem alfabética](evidence/phase36/grade-filter-last-done.png).
 
-Local: Gradle JVM + compilação da instrumentação passaram. 349 casos JVM: 344
-aprovados, zero falhas/erros, cinco condicionais hospedados não executados (H01–H04
-e SupabaseLiveAuthTest). Não são contados como aprovados. Leitores independentes
-openpyxl 3.1.5 preservam 90 XLSX, CSV/TSV e planos anteriores.
+Skill Impeccable aplicada aos controles/estados, preservando tokens e tema atuais;
+detector local sem ocorrências. As capturas não comprovam todos os fabricantes de
+teclado, TalkBack ou aparelhos físicos; esses ensaios permanecem pendentes.
 
-Novos casos nativos usam calendário compartilhado, Room real e 36 alunos fictícios:
-meses consecutivos, seletor, limites, fonte 1,6 e controles acessíveis; Chamada e
-Diário sem alteração do snapshot; 36 entradas seguidas sem rolagem manual, IME
-visível, ausência de gravação duplicada, reabertura do Room, zero/nulo/decimal,
-inválido, filtro/ordem, mudança enquanto salva, Enter físico, remanejado somente
-leitura e falha SQLite controlada em ambiente descartável.
+## Falhas anteriores e correções do executor
 
-O ledger de UI é volátil e não substitui os mecanismos persistentes existentes.
-A prova de reabertura verifica notas já confirmadas, não o salvamento de alterações
-ainda aguardando a fila. Teclados físicos/IMEs de fabricantes e TalkBack em aparelho
-físico continuam como homologação manual pertinente; CI não comprova esses aparelhos.
+As execuções falhas não foram omitidas ou declaradas como aprovação. O
+[histórico sanitizado](evidence/phase36/ci-history.json) distingue falha,
+não conclusão após crash e etapas não alcançadas de testes ignorados.
 
-## Commits e arquivos
+| Execução | Resultado observado |
+| --- | --- |
+| 46348657245 | 10/14 passaram; dois erros de medição Compose e duas colisões de gatilhos após limpeza interrompida. Regressões seguintes não alcançadas. |
+| 46349673705 | Sete passaram, um falhou e seis não concluíram; 27 entradas confirmadas antes do erro de layout na posição 28. |
+| 46350625153 | Prova nativa de 36 alunos passou; preparação da ordenação falhou na localização da etiqueta. |
+| 46351304590 | Prova de 36 alunos passou; pesquisa fora da árvore após foco no dropdown. |
+| 46352037868 | Foco inicial do caso filtrado ficou sob o IME na janela de teste ComponentActivity; falha anterior ao Enter. |
+| 46352982439 | Dois casos nativos passaram na janela real; outros casos de teclado Compose voltaram a falhar em medição. |
+| 46354000080 | Oito casos já nativos: cinco passaram; duas preparações de cabeçalho e uma consulta ao nó retirado após Done falharam. Sem reentrada de medição. |
+| 46402246058 | Todos os 34 casos Android e os 344 JVM executáveis aprovados. |
 
-- `894f4e7`: SchoolCalendar + quatro testes de calendário (Issue #1).
-- `570761a`: GradeScreen, GradeInputNavigation, DiaryViewModel, quatro testes JVM e
-  testes Android de notas (Issue #2).
-- `3c5d670`: teacher-ux.yml + test-teacher-ux.sh; AVD novo/offline e leitura XLSX.
-- `8688809`: foco fora do layout, limpeza garantida da fixture e etapas sanitizadas.
-- `181b966`: somente lista explícita da branch no caminho existente
-  android.yml → homologacao.yml, usando apenas a chave pública já autorizada.
-- `0d6179f`: TeacherKeyboardNativeTest e reuso parametrizado de CommercialNativeUiRule.
-- `47de0f2`: localização segura da etiqueta e do alvo de clique na automação nativa.
+Toda a interação de teclado migrou para o executor nativo existente, com a janela
+real e os insets correspondentes. Os seis casos de calendário continuam no Compose,
+sem misturar seu relógio com IME. A limpeza dos gatilhos sintéticos foi garantida em
+finally. O executor aguarda etiquetas, resolve o ancestral acionável, usa rolagem
+nativa para voltar aos cabeçalhos e admite ausência transitória do nó após Done,
+mas continua exigindo teclado encerrado, tela de notas, valores/IDs reabertos e
+contagem SQL exata. Mudar filtro/ordem é uma preparação manual que pode dispensar o
+teclado; a sequência automática de 36 alunos não o dispensa antes do último.
+Não há sleeps de estabilização, retries ilimitados ou aumento de deadlines.
 
-## Continuidade e gates
+## Arquivos e commits
 
-Conferir a última CI antes de disparar outra. Exigir todos os 34 casos Android e
-344 casos JVM executáveis, sem falhas. Cinco casos JVM hospedados são condicionais
-sem autorização/credenciais nesta etapa e não contam como aprovados. Inspecionar
-capturas, reabertura do Room e códigos de saída. Somente após esse gate, usar o
-workflow existente android.yml com homologacao_only=true, sem jobs hospedados ou
-assinatura oficial. Conferir identidade .homologacao, projeto sscexzxtqdcsqdlcytum,
-SHA e certificado; nunca substituir instalação anterior com chave incompatível.
+- Issue #1: `894f4e7` — SchoolCalendar e CalendarMonthNavigationTest.
+- Issue #2: `570761a`, `8688809` — GradeScreen, GradeInputNavigation,
+  DiaryViewModel e GradeInputNavigationTest.
+- Testes nativos/fixtures: `0d6179f`, `47de0f2`, `3c07801`, `32cdfef`,
+  `4269145`, `809a6f1` — CommercialNativeUiRule, TeacherKeyboardNativeTest e
+  TeacherGradeNavigationUiTest (agora restrito aos consumidores do calendário).
+- CI local: `3c5d670` — teacher-ux.yml e scripts/ci/test-teacher-ux.sh.
+- APK paralelo: `181b966` — somente autorização explícita da branch em
+  android.yml → homologacao.yml; encaminha apenas a chave pública existente.
+- `9cf9236` preservou o relatório parcial e o gate ainda bloqueado naquela etapa.
 
-Main, Supabase hospedado, instalações do proprietário e assinatura permanente
-permanecem intocados. Não há homologação física nova nem declaração de release.
+## Preservação e limites
+
+[Hashes Git dos caminhos protegidos](evidence/phase36/protected-trees.json):
+entidades/DAOs/repositórios, esquemas Room, autenticação, sincronização, exportadores,
+SQL, Gradle e Manifest são idênticos à base 3.5. Não há nova migração, contrato,
+fila, worker, autorização ou alteração das regras de remanejamento/frequência/notas.
+
+Testes somente em AVD novo da CI, com nome exclusivo, rede desligada e dados
+fictícios. Nenhuma requisição hospedada, alteração em Supabase, instalação existente,
+assinatura permanente, main ou release oficial. O ledger UI é volátil e não substitui
+a outbox persistente já existente. O backup e sua criptografia permanecem intactos.
+
+## APK paralelo
+
+Após conferir o gate, foi iniciada exclusivamente a geração existente
+[android.yml → homologacao.yml, execução 46403449119](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46403449119),
+no mesmo SHA aprovado `809a6f1`. Ainda em andamento na consolidação desta evidência.
+Jobs hospedados, SQL/H13 e assinatura/atualização oficial ficaram fora dessa modalidade.
+Aguardar o resultado, baixar e verificar identidade/hash/certificado antes da entrega.
+
+Instalação somente em AVD novo e descartável. Não substituir/desinstalar a
+homologação anterior para contornar assinatura incompatível. Revisão manual mínima
+posterior: setas/seletor nas duas telas; notas com teclado do dispositivo, busca,
+ordem e último aluno. Usar exclusivamente dados e conta fictícios autorizados.
