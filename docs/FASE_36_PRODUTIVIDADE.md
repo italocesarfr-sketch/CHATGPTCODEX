@@ -5,8 +5,8 @@ e [Issue #2](https://github.com/italocesarfr-sketch/CHATGPTCODEX/issues/2).
 Branch `feature/teacher-ux-navigation-036`, derivada de
 `feature/attendance-monthly-xlsx-035` / `ec9a9c5`. Evidências conferidas em 30/11/2026.
 
-**Implementação e CI pertinente aprovadas. APK paralelo em geração; homologação
-física e liberação oficial não realizadas.**
+**Implementação e CI pertinente aprovadas. APK paralelo gerado e verificado;
+homologação física e liberação oficial não realizadas.**
 
 ## Implementação
 
@@ -143,9 +143,43 @@ a outbox persistente já existente. O backup e sua criptografia permanecem intac
 
 Após conferir o gate, foi iniciada exclusivamente a geração existente
 [android.yml → homologacao.yml, execução 46403449119](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46403449119),
-no mesmo SHA aprovado `809a6f1`. Ainda em andamento na consolidação desta evidência.
+no mesmo SHA aprovado `809a6f14a75b5c1f25d079ab5f66d95443f68599`: **SUCCESS**.
 Jobs hospedados, SQL/H13 e assinatura/atualização oficial ficaram fora dessa modalidade.
-Aguardar o resultado, baixar e verificar identidade/hash/certificado antes da entrega.
+O APK e seus relatórios foram baixados; SHA, tamanho, manifest/badging, assinatura
+apksigner, exclusividade do projeto em DEX e ausência de credenciais administrativas/
+clientes de teste foram conferidos novamente localmente. A árvore app/ é exatamente
+a mesma da CI de 34 testes, inclusive após os commits documentais posteriores.
+
+[Baixar noctua-homologacao-comercial-debug](https://github.com/italocesarfr-sketch/CHATGPTCODEX/actions/runs/46403449119/artifacts/15370143471).
+No GitHub autenticado, clique no artefato, extraia o ZIP e localize
+`app/build/outputs/apk/homologacao/app-homologacao.apk`.
+
+| Identidade | Resultado |
+| --- | --- |
+| applicationId | br.com.diariodeclasse.homologacao |
+| Versão / código | 0.22.0-dev-e2-homologacao / 45 |
+| Projeto exclusivo | sscexzxtqdcsqdlcytum, sem URL/chave de produção no DEX |
+| Tamanho do APK | 13.085.774 bytes |
+| SHA-256 APK | 4aaa552a69ba55bf30880c4f44aee19390b50b3dd714e25bd52491c37c59dcb3 |
+| Certificado Android Debug SHA-256 | 3122ebdaab42f606afc541e61a55f8006864c826372837a552a7d026542597b8 |
+| Assinatura permanente utilizada | Não |
+| Launcher real | Ícone tocado, login vazio, rede desligada, 13,316 s incluindo instalação |
+
+A assinatura **difere** da Fase 3.5 (`c90b9b62…`): não atualizar a instalação anterior,
+não desinstalar/limpar seus dados para contornar a incompatibilidade. Usar AVD novo.
+O APK paralelo tem sandbox/applicationId diferentes do oficial, callback próprio e
+HTTPS; backup Android automático desabilitado conforme a configuração preservada.
+
+Cada variante JVM deste workflow (Debug e Homologacao) teve 349 casos: 344 aprovados,
+zero falhas/erros e cinco condicionais hospedados não executados. São repetições por
+variante, não novos cenários de cobertura. O launcher do APK paralelo passou sem
+instrumentação e sem Auth hospedado. A prova de 34 casos anterior usou Debug e fonte
+compartilhada em AVD offline; não foi apresentada como ensaio de servidor hospedado.
+
+[Identidade/assinatura/contagens](evidence/phase36/apk-46403449119.json),
+[login aberto pelo ícone](evidence/phase36/launcher-login.png),
+[SHA-256 para conferência](evidence/phase36/app-homologacao.sha256).
+ZIP do APK SHA-256: `de3ebc64bb938bd1b1056f9afc6200476557e0bfd4920727f40c3e44e6664e72`.
 
 Instalação somente em AVD novo e descartável. Não substituir/desinstalar a
 homologação anterior para contornar assinatura incompatível. Revisão manual mínima

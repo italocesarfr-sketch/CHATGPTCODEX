@@ -1,0 +1,60 @@
+{
+  "run_id": 46403449119,
+  "code": "809a6f14a75b5c1f25d079ab5f66d95443f68599",
+  "conclusion": "SUCCESS",
+  "validated_app_tree": "2f26241cb9c3bfc912160ed21b8d670e1d2193bc",
+  "artifact_id": 15370143471,
+  "artifact_zip_sha256": "de3ebc64bb938bd1b1056f9afc6200476557e0bfd4920727f40c3e44e6664e72",
+  "identity": {
+    "application_id": "br.com.diariodeclasse.homologacao",
+    "project_ref": "sscexzxtqdcsqdlcytum",
+    "callback": "br.com.diariodeclasse.homologacao://auth/callback",
+    "public_key_configured": true,
+    "production_fallback": false,
+    "shared_user_id": false,
+    "allow_backup": false,
+    "cleartext": false,
+    "local_storage": "Android application UID sandbox + existing per-account workspaces",
+    "commercial_auto": true,
+    "apk_verified": true,
+    "hosted_tests_executed": false,
+    "apk_sha256": "4aaa552a69ba55bf30880c4f44aee19390b50b3dd714e25bd52491c37c59dcb3",
+    "apk_bytes": 13085774,
+    "certificate_sha256": "3122ebdaab42f606afc541e61a55f8006864c826372837a552a7d026542597b8",
+    "version_code": 45,
+    "version_name": "0.22.0-dev-e2-homologacao"
+  },
+  "launcher": {
+    "passed": true,
+    "application_id": "br.com.diariodeclasse.homologacao",
+    "launcher_surface": "DRAWER",
+    "launcher_intent_resolved": true,
+    "actual_icon_tapped": true,
+    "normal_Application": true,
+    "instrumentation": false,
+    "empty_login_screen": true,
+    "network_disabled": true,
+    "launcher_animation_scale": "1.0",
+    "prior_animation_scale": "0.0",
+    "seconds": 13.316,
+    "hosted_auth_executed": false
+  },
+  "JVM": {
+    "testDebugUnitTest": {
+      "tests": 349,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    "testHomologacaoUnitTest": {
+      "tests": 349,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    }
+  },
+  "same_certificate_as_phase35": false,
+  "permanent_signing_used": false,
+  "hosted_requests": 0,
+  "parallel_apk_reverified_locally": true
+}
