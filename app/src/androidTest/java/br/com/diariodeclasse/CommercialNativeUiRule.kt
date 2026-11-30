@@ -78,9 +78,23 @@ class CommercialNativeUiRule(activityType:Class<out ComponentActivity> = MainAct
         assertTrue("Native IME action refused: $tag",n.performAction(action))
     }
     fun clickText(text:String){
-        val found=nodes{(it.text?.toString()==text||it.contentDescription?.toString()==text)&&it.isClickable}
-        try{assertEquals("Expected one clickable UI label: $text",1,found.size);assertTrue(found.single().performAction(AccessibilityNodeInfo.ACTION_CLICK))}
-        finally{found.forEach{it.recycle()}}
+        waitUntil(10000){textExists(text)}
+        val found=nodes{it.text?.toString()==text||it.contentDescription?.toString()==text}
+        val targets=mutableListOf<AccessibilityNodeInfo>()
+        try {
+            // A label can be a child of its actionable virtual button. Resolve
+            // that actual ancestor, as tag clicks already do for ACTION_CLICK.
+            for(label in found){
+                var target:AccessibilityNodeInfo?=AccessibilityNodeInfo.obtain(label)
+                while(target!=null&&!target.isClickable&&target.actionList.none{it.id==AccessibilityNodeInfo.ACTION_CLICK}){
+                    val parent=target.parent;target.recycle();target=parent
+                }
+                if(target!=null){if(target.packageName==BuildConfig.APPLICATION_ID&&target.isVisibleToUser&&target.isEnabled)targets+=target else target.recycle()}
+            }
+            val unique=targets.distinct()
+            assertEquals("Expected one actionable UI label: $text",1,unique.size)
+            assertTrue(unique.single().performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        }finally{targets.forEach{it.recycle()};found.forEach{it.recycle()}}
     }
     fun clickable(tag:String)=inspect(tag){it.isClickable||it.actionList.any{a->a.id==AccessibilityNodeInfo.ACTION_CLICK}}
     fun visible(tag:String)=inspect(tag){val r=Rect();it.getBoundsInScreen(r);it.isVisibleToUser&&!r.isEmpty}
