@@ -1,0 +1,59 @@
+{
+  "JVM": {
+    "testDebugUnitTest": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 5,
+      "tests": 345
+    },
+    "testHomologacaoUnitTest": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 5,
+      "tests": 345
+    }
+  },
+  "artifact_id": 15336138100,
+  "artifact_zip_sha256": "f0c4e468823a70907cf0527f5f9a1c1c5eb5ea801c1a405b059da40eef59df5d",
+  "code": "7052603c65d9432a381f7918f6d5264954d5306b",
+  "conclusion": "SUCCESS",
+  "hosted_requests": 0,
+  "identity": {
+    "allow_backup": false,
+    "apk_bytes": 13069390,
+    "apk_sha256": "e67bdd786aae8bd9a1a75c4934d1b9ef132dcecdd32758e96d0fee221a4410d9",
+    "apk_verified": true,
+    "application_id": "br.com.diariodeclasse.homologacao",
+    "callback": "br.com.diariodeclasse.homologacao://auth/callback",
+    "certificate_sha256": "c90b9b626a3291892a460c7c5b0197e8fe636c73be58e71c307bdff11af62713",
+    "cleartext": false,
+    "commercial_auto": true,
+    "hosted_tests_executed": false,
+    "local_storage": "Android application UID sandbox + existing per-account workspaces",
+    "production_fallback": false,
+    "project_ref": "sscexzxtqdcsqdlcytum",
+    "public_key_configured": true,
+    "shared_user_id": false,
+    "version_code": 45,
+    "version_name": "0.22.0-dev-e2-homologacao"
+  },
+  "launcher": {
+    "actual_icon_tapped": true,
+    "application_id": "br.com.diariodeclasse.homologacao",
+    "empty_login_screen": true,
+    "hosted_auth_executed": false,
+    "instrumentation": false,
+    "launcher_animation_scale": "1.0",
+    "launcher_intent_resolved": true,
+    "launcher_surface": "DRAWER",
+    "network_disabled": true,
+    "normal_Application": true,
+    "passed": true,
+    "prior_animation_scale": "0.0",
+    "seconds": 12.48
+  },
+  "permanent_signing_used": false,
+  "run_id": 46327002970,
+  "same_certificate_as_phase34": false,
+  "validated_app_tree": "99704a205c104fec4436bf32672ff3f2ffb3a27e"
+}

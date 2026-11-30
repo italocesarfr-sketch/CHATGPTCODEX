@@ -1,0 +1,28 @@
+{
+  "Android": {
+    "failed": 0,
+    "ignored": 0,
+    "native_pass_codes": 19,
+    "passed": 19
+  },
+  "Android_xlsx_students": 36,
+  "JVM": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 5,
+    "tests": 345
+  },
+  "JVM_xlsx_files_validated": 90,
+  "artifact_id": 15336516908,
+  "artifact_zip_sha256": "2ab5565317bcf087e28dfba3bc76ee3fb8733c2423a5d5e4dcf4d2de426369f2",
+  "code": "8cfe0a87d953cf6130bb45e5058a2571c41f3262",
+  "conclusion": "SUCCESS",
+  "hosted_requests": 0,
+  "independent_reader": "openpyxl 3.1.5",
+  "official_signing": false,
+  "run_id": 46326362220,
+  "sample": {
+    "bytes": 6557,
+    "sha256": "6d69f75493f6a54f77784ced4e0dbf04864b4ea0c669285c2de615f6e8e2ccea"
+  }
+}
