@@ -33,9 +33,8 @@ m=re.search(r'OK \((\d+) tests?\)',s)
 assert m and int(m[1])==n and s.count('INSTRUMENTATION_STATUS_CODE: 0\n')==n
 PY
 }
-proof native-filter br.com.diariodeclasse.TeacherKeyboardNativeTest#filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes 1
-proof native-keyboard br.com.diariodeclasse.TeacherKeyboardNativeTest#thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites 1
-proof navigation br.com.diariodeclasse.CalendarMonthNavigationTest,br.com.diariodeclasse.TeacherGradeNavigationUiTest 12
+proof native-keyboard br.com.diariodeclasse.TeacherKeyboardNativeTest 8
+proof navigation br.com.diariodeclasse.CalendarMonthNavigationTest,br.com.diariodeclasse.TeacherGradeNavigationUiTest 6
 proof regressions br.com.diariodeclasse.AttendanceMonthlyInstrumentedTest,br.com.diariodeclasse.PromptTwoRoomInstrumentedTest,br.com.diariodeclasse.AcademicAuxiliaryCaptureTest,br.com.diariodeclasse.ExportLayoutInstrumentedTest,br.com.diariodeclasse.PromptTwoUiInstrumentedTest#attendanceXlsxPreviewPickerCancelAndShareLeaveAllSchoolDataUnchanged,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#everyExistingModelHasDirectActionsAndPreviewIsOptionalAndReadOnly,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#directTermSelectionChangesCopyAndPreviewButNotReportsAndReentryInheritsReports,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#allFourTermsAndWholeYearAreRealAndScopedToEachModel,br.com.diariodeclasse.ActivityCopiesUiTest#gradeSearchSortAndInvalidDraftSurviveFilteringAndRecreation 20
 adb exec-out run-as br.com.diariodeclasse cat files/phase35-monthly.xlsx > build/teacher-ux/android-monthly.xlsx
 python3 scripts/validate-monthly-attendance.py --android build/teacher-ux/android-monthly.xlsx

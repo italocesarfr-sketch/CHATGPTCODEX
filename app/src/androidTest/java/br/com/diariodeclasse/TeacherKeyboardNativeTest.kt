@@ -23,11 +23,12 @@ import br.com.diariodeclasse.data.*
 import br.com.diariodeclasse.ui.*
 import br.com.diariodeclasse.ui.theme.NoctuaTheme
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.*
 import org.junit.Assert.*
 import java.io.File
 
-/** Same two long keyboard scenarios, real Android frames/IME/accessibility.
+/** All eight grade keyboard scenarios, real Android frames/IME/accessibility.
  * Reuses the established native executor, with no Compose test clock installed.
  * No manual scrolling after the first pupil, no DAO shortcut to trigger Next.
  */
@@ -40,16 +41,21 @@ class TeacherKeyboardNativeTest {
     private lateinit var root:View
     private val models=ViewModelStore()
     private val c=SchoolClass("ux-native-class-${newId()}",name="Turma Fictícia Teclado",subject="História",year=2026)
+    private val destination=c.copy(id="ux-native-destination-${newId()}",name="Destino Fictício")
     private val a=Activity("ux-native-activity-${newId()}",c.id,"Avaliação Fictícia",date="2026-10-31",term=4,maximum=10.0)
     private val students=(1..36).map{n->Student("ux-native-student-$n-${newId()}","ux-native-person-$n-${newId()}",c.id,
         when(n){1->"Zuleica Fictícia 01";2->"Áurea Fictícia 02";3->"Bento Fictício 03";else->"Estudante Fictício ${n.toString().padStart(2,'0')}"},n,"2026-01-01")}
     private fun id(n:Int)=students[n-1].id
     private fun field(n:Int)="grade-value-${id(n)}"
+    private val gates=mutableListOf<CompletableDeferred<Unit>>()
     @Before fun setup() {
         app=ApplicationProvider.getApplicationContext();vm=DiaryViewModel(app);models.put("teacher-native",vm)
         runBlocking {
-            vm.awaitPendingWrites();app.repository.saveClass(c,"2026-01-01")
+            vm.awaitPendingWrites();app.repository.saveClass(c,"2026-01-01");app.repository.saveClass(destination,"2026-01-01")
             students.forEach{app.repository.saveStudent(it)};app.repository.saveActivity(a);app.repository.saveGrade(a.id,id(1),7.5)
+            app.repository.setDayHours(c.id,"2026-10-31",1);app.repository.setDayHours(c.id,"2026-11-02",1)
+            app.repository.mark(app.repository.dao.day(c.id,"2026-11-02").single().id,id(1),"FJ")
+            app.repository.dao.save(LessonRecord("ux-native-journal-${a.id}",c.id,"2026-11-02","Diário Fictício","Conteúdo preservado"))
         }
         app.repository.db.openHelper.writableDatabase.execSQL("CREATE TABLE teacher_native_audit(student TEXT,value REAL)")
         for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("CREATE TRIGGER ux_native_$event AFTER $event ON grades WHEN NEW.activityId='${a.id}' BEGIN INSERT INTO teacher_native_audit VALUES(NEW.studentId,NEW.value); END")
@@ -60,20 +66,21 @@ class TeacherKeyboardNativeTest {
             // inset handling as DiaryApp. A plain test ComponentActivity can pan
             // instead of delivering those insets and conceal a focused field.
             NoctuaTheme {Surface(Modifier.widthIn(max=360.dp).fillMaxSize().systemBarsPadding().imePadding().semantics{testTagsAsResourceId=true}) {
-                if(data.students.count{it.classId==c.id}==36)GradeScreen(vm,data,a,{}, {})else Text("Carregando fixture")
+                if(data.lessonRecords.any{it.classId==c.id})GradeScreen(vm,data,a,{}, {})else Text("Carregando fixture")
             }}
         }}
         ui.waitUntil(10000){ui.exists("grades-list")}
     }
     @After fun cleanup() {
+        gates.forEach{it.complete(Unit)}
         val activity=ui.activity
         try{shot("grade-native-last-view");instrument.runOnMainSync{activity.setContent{Text("Concluído")}};instrument.waitForIdleSync()}
         finally {
-            runBlocking{vm.awaitPendingWrites()}
+            runBlocking{vm.awaitPendingWrites()};dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
             for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_native_$event")
             app.repository.db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS teacher_native_audit")
             models.clear()
-            runBlocking{if(app.repository.dao.schoolClass(c.id)!=null){val p=app.repository.previewClassDeletion(c.id);app.repository.deleteClass(p,p.confirmation)}}
+            runBlocking{for(school in listOf(c,destination))if(app.repository.dao.schoolClass(school.id)!=null){val p=app.repository.previewClassDeletion(school.id);app.repository.deleteClass(p,p.confirmation)}}
         }
     }
     private fun grade(n:Int)=runBlocking{app.repository.dao.activityGrades(a.id).firstOrNull{it.studentId==id(n)}?.value}
@@ -95,6 +102,15 @@ class TeacherKeyboardNativeTest {
         requireNotNull(instrument.uiAutomation.takeScreenshot()).let{bitmap->File(folder,"$name.png").outputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)};bitmap.recycle()}
     }
     private fun trace(stage:String){File(app.filesDir,"teacher-ux-progress-native.txt").appendText("$stage\n")}
+    private fun initialFocus(n:Int){ui.scrollTo(field(n));ui.click(field(n));focused(n)}
+    private fun settled(){ui.waitUntil(10000){!vm.saving.value};ui.waitForIdle()}
+    private fun holdWrites()=CompletableDeferred<Unit>().also{gates+=it;vm.act{it.await()}}
+    private fun dropFailure(){for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_native_fail_$event")}
+    private fun chooseAlphabetical(){
+        ui.scrollTo("grade-search",backwards=true)
+        ui.clickText("Nº da chamada ▾");ui.clickText("Nome A–Z")
+        ui.waitUntil(10000){ui.textExists("Nome A–Z ▾")&&!ui.textExists("Nome A–Z")}
+    }
     @Test fun thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites() {
         ui.scrollTo(field(1));ui.click(field(1));focused(1)
         for(n in 1..36) {
@@ -134,5 +150,48 @@ class TeacherKeyboardNativeTest {
         assertEquals(listOf(1,2,3),runBlocking{app.repository.dao.roster(c.id)}.sortedBy{it.number}.take(3).map{it.number})
         shot("grade-filter-last-done")
         trace("filtered: exact values, numbers, writes and Done confirmed")
+    }
+    @Test fun invalidDoesNotAdvanceAndDecimalZeroAndEmptyKeepTheirMeaning() {
+        initialFocus(1);ui.replaceText(field(1),"99");ui.imeAction(field(1))
+        assertTrue(ui.focused(field(1)));assertEquals(7.5,grade(1)!!,0.0);assertEquals(0,audit())
+        ui.replaceText(field(1),"2,5");ui.imeAction(field(1));focused(2);assertEquals(2.5,grade(1)!!,0.0)
+        ui.replaceText(field(2),"0");ui.replaceText(field(2),"");ui.imeAction(field(2));focused(3)
+        assertNull(grade(2));assertEquals(3,audit());assertFalse(runBlocking{app.repository.dao.activityGrades(a.id).any{it.studentId==id(3)}})
+    }
+    @Test fun historicalReadOnlyStudentIsSkippedInTheDisplayedSequence() {
+        runBlocking{app.repository.confirmRelocation(app.repository.previewRelocation(id(3),destination.id,null,"2026-11-02"))}
+        ui.waitUntil(10000){vm.data.value.students.any{it.id==id(3)&&it.status=="Remanejado"}&&ui.exists("show-relocated")}
+        ui.click("show-relocated");ui.waitUntil(10000){ui.checked("show-relocated")}
+        val movements=runBlocking{app.backupManager.snapshot().relocations}
+        ui.scrollTo("grade-student-${id(3)}");ui.waitUntil(10000){ui.textContains("Histórico somente leitura")}
+        assertFalse(ui.exists(field(3)))
+        ui.scrollTo(field(2),backwards=true);ui.click(field(2));focused(2)
+        ui.replaceText(field(2),"4");ui.imeAction(field(2));focused(4)
+        assertNull(grade(3));assertEquals(movements,runBlocking{app.backupManager.snapshot().relocations})
+    }
+    @Test fun filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent() {
+        initialFocus(1);val gate=holdWrites();ui.replaceText(field(1),"4");ui.imeAction(field(1))
+        ui.scrollTo("grade-search",backwards=true);ui.click("grade-search");ui.replaceText("grade-search","Áurea")
+        gate.complete(Unit);settled();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2))
+        assertTrue(ui.focused("grade-search"));assertEquals(1,audit())
+    }
+    @Test fun orderChangedWhileSavingCancelsTheOldTarget() {
+        initialFocus(1);val gate=holdWrites();ui.replaceText(field(1),"4");ui.imeAction(field(1));chooseAlphabetical()
+        gate.complete(Unit);settled();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2));assertEquals(1,audit())
+        assertFalse(ui.exists(field(2))&&ui.focused(field(2)))
+    }
+    @Test fun physicalEnterUsesTheSameConfirmedNavigation() {
+        initialFocus(1);ui.replaceText(field(1),"5.25");instrument.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+        focused(2);assertEquals(5.25,grade(1)!!,0.0);assertEquals(1,audit())
+    }
+    @Test fun failedSameValueWriteBlocksEvenIfAnotherCommandClearsTheGlobalError() {
+        for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("CREATE TRIGGER ux_native_fail_$event BEFORE $event ON grades WHEN NEW.activityId='${a.id}' BEGIN SELECT RAISE(ABORT,'Synthetic grade failure'); END")
+        initialFocus(1);ui.replaceText(field(1),"x");ui.replaceText(field(1),"7,5");settled()
+        ui.waitUntil(10000){vm.gradeSaves.latest(a.id,id(1))?.status==GradeSaveState.FAILED}
+        vm.act{};runBlocking{vm.awaitPendingWrites()};assertNull(vm.error.value)
+        ui.imeAction(field(1));ui.waitUntil(10000){ui.textContains("Falha ao salvar. Edite a nota para tentar novamente.")}
+        assertTrue(ui.focused(field(1)));assertEquals(7.5,grade(1)!!,0.0);assertEquals(0,audit());shot("grade-save-failure")
+        dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
+        ui.imeAction(field(1));focused(2);assertEquals(1,audit())
     }
 }

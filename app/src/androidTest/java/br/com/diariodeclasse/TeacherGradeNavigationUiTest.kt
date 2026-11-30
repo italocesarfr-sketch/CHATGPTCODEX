@@ -1,6 +1,5 @@
 package br.com.diariodeclasse
 
-import android.graphics.Bitmap
 import android.view.View
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
@@ -8,15 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diariodeclasse.data.*
 import br.com.diariodeclasse.ui.*
 import br.com.diariodeclasse.ui.theme.NoctuaTheme
@@ -24,9 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.*
-import java.io.File
 
-/** Real Room + existing autosave queue, synthetic accounts only, no remote requests. */
+/** Calendar consumers preserve the complete real Room snapshot; no keyboard/test-clock mixing. */
 class TeacherGradeNavigationUiTest {
     @get:Rule val compose=createComposeRule()
     private lateinit var app:DiaryApplication
@@ -38,11 +32,10 @@ class TeacherGradeNavigationUiTest {
     private val a=Activity("ux-activity-${newId()}",c.id,"Avaliação Fictícia",date="2026-10-31",term=4,maximum=10.0)
     private val students=(1..36).map{n->Student("ux-student-$n-${newId()}","ux-person-$n-${newId()}",c.id,
         when(n){1->"Zuleica Fictícia 01";2->"Áurea Fictícia 02";3->"Bento Fictício 03";else->"Estudante Fictício ${n.toString().padStart(2,'0')}"},n,"2026-01-01")}
-    private var screen by mutableStateOf("grades")
+    private var screen by mutableStateOf("attendance")
     private var month by mutableIntStateOf(10)
     private val gates=mutableListOf<CompletableDeferred<Unit>>()
     private fun id(n:Int)=students[n-1].id
-    private fun field(n:Int)=compose.onNodeWithTag("grade-value-${id(n)}")
     @Before fun setup() {
         app=ApplicationProvider.getApplicationContext();vm=DiaryViewModel(app);models.put("teacher-ux",vm)
         runBlocking {
@@ -60,7 +53,6 @@ class TeacherGradeNavigationUiTest {
                 when {
                     screen=="closed"->Text("Concluído")
                     !data.lessonRecords.any{it.classId==c.id}->Text("Carregando dados fictícios")
-                    screen=="grades"->GradeScreen(vm,data,a,{}, {})
                     screen=="attendance"->CalendarScreen(vm,data,c,4,{}, {},month,{month=it})
                     else->ClassJournalArea(vm,data,c,4,{}, {},"Diário",{},null,{}, {},{it()})
                 }
@@ -82,61 +74,7 @@ class TeacherGradeNavigationUiTest {
             runBlocking {for(school in listOf(c,destination))if(app.repository.dao.schoolClass(school.id)!=null){val p=app.repository.previewClassDeletion(school.id);app.repository.deleteClass(p,p.confirmation)}}
         }
     }
-    private fun focus(n:Int){compose.onNodeWithTag("grades-list").performScrollToNode(hasTestTag("grade-value-${id(n)}"));field(n).performClick();focused(n)}
-    private fun focused(n:Int) {
-        try{compose.waitUntil(10000){runCatching{field(n).fetchSemanticsNode().config[SemanticsProperties.Focused]}.getOrDefault(false)}}
-        catch(e:Throwable){shot("focus-$n-failed");throw e}
-        field(n).assertIsFocused().assertIsDisplayed()
-    }
-    private fun settled(){compose.waitUntil(10000){!vm.saving.value}}
     private fun audit():Int=app.repository.db.openHelper.readableDatabase.query("SELECT count(*) FROM teacher_ux_audit").use{it.moveToFirst();it.getInt(0)}
-    private fun grade(n:Int)=runBlocking{app.repository.dao.activityGrades(a.id).firstOrNull{it.studentId==id(n)}?.value}
-    private fun shot(name:String){
-        val folder=File(app.filesDir,"teacher-ux-screenshots").apply{mkdirs()}
-        requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()).let{bitmap->File(folder,"$name.png").outputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)};bitmap.recycle()}
-    }
-    private fun holdWrites()=CompletableDeferred<Unit>().also{gates+=it;vm.act{it.await()}}
-    private fun chooseAlphabetical(){compose.onNodeWithTag("grades-list").performScrollToIndex(0);compose.onNodeWithText("Nº da chamada ▾").performClick();compose.onNodeWithText("Nome A–Z").performClick()}
-    @Test fun invalidDoesNotAdvanceAndDecimalZeroAndEmptyKeepTheirMeaning() {
-        focus(1);field(1).performTextReplacement("99");field(1).performImeAction();field(1).assertIsFocused();assertEquals(7.5,grade(1)!!,0.0);assertEquals(0,audit())
-        field(1).performTextReplacement("2,5");field(1).performImeAction();focused(2);assertEquals(2.5,grade(1)!!,0.0)
-        field(2).performTextReplacement("0");field(2).performTextReplacement("");field(2).performImeAction();focused(3)
-        assertNull(grade(2));assertEquals(3,audit());assertFalse(runBlocking{app.repository.dao.activityGrades(a.id).any{it.studentId==id(3)}})
-    }
-    @Test fun historicalReadOnlyStudentIsSkippedInTheDisplayedSequence() {
-        runBlocking{app.repository.confirmRelocation(app.repository.previewRelocation(id(3),destination.id,null,"2026-11-02"))}
-        compose.waitUntil(10000){vm.data.value.students.any{it.id==id(3)&&it.status=="Remanejado"}}
-        compose.onNodeWithTag("grades-list").performScrollToIndex(0);compose.onNodeWithTag("show-relocated").performClick()
-        val movements=runBlocking{app.backupManager.snapshot().relocations}
-        focus(2);field(2).performTextReplacement("4");field(2).performImeAction();focused(4)
-        assertNull(grade(3));assertEquals(movements,runBlocking{app.backupManager.snapshot().relocations})
-    }
-    @Test fun filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent() {
-        focus(1);val gate=holdWrites();field(1).performTextReplacement("4");field(1).performImeAction()
-        compose.onNodeWithTag("grades-list").performScrollToIndex(1);compose.onNodeWithTag("grade-search").performTextReplacement("Áurea")
-        gate.complete(Unit);settled();compose.waitForIdle();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2))
-        compose.onNodeWithTag("grade-search").assertIsFocused();assertEquals(1,audit())
-    }
-    @Test fun orderChangedWhileSavingCancelsTheOldTarget() {
-        focus(1);val gate=holdWrites();field(1).performTextReplacement("4");field(1).performImeAction();chooseAlphabetical()
-        gate.complete(Unit);settled();compose.waitForIdle();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2));assertEquals(1,audit())
-        compose.onAllNodes(hasTestTag("grade-value-${id(2)}") and isFocused()).assertCountEquals(0)
-    }
-    @Test fun physicalEnterUsesTheSameConfirmedNavigation() {
-        focus(1);field(1).performTextReplacement("5.25")
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
-        focused(2);assertEquals(5.25,grade(1)!!,0.0);assertEquals(1,audit())
-    }
-    @Test fun failedSameValueWriteBlocksEvenIfAnotherCommandClearsTheGlobalError() {
-        for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("CREATE TRIGGER ux_fail_$event BEFORE $event ON grades WHEN NEW.activityId='${a.id}' BEGIN SELECT RAISE(ABORT,'Synthetic grade failure'); END")
-        focus(1);field(1).performTextReplacement("x");field(1).performTextReplacement("7,5");settled()
-        compose.waitUntil(10000){vm.gradeSaves.latest(a.id,id(1))?.status==GradeSaveState.FAILED}
-        vm.act{};runBlocking{vm.awaitPendingWrites()};assertNull(vm.error.value)
-        field(1).performImeAction();compose.waitUntil(10000){compose.onAllNodesWithText("Falha ao salvar. Edite a nota para tentar novamente.").fetchSemanticsNodes().isNotEmpty()}
-        field(1).assertIsFocused();assertEquals(7.5,grade(1)!!,0.0);assertEquals(0,audit());shot("grade-save-failure")
-        dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
-        field(1).performImeAction();focused(2);assertEquals(1,audit())
-    }
     @Test fun attendanceMonthNavigationUpdatesMarkersWithoutWritingSchoolData() {
         val before=runBlocking{app.backupManager.snapshot()};compose.runOnIdle{screen="attendance"}
         compose.onNodeWithTag("attendance-calendar-month-next").performClick();assertEquals(11,month)

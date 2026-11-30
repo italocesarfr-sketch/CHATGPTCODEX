@@ -68,6 +68,8 @@ class CommercialNativeUiRule:TestRule {
     }
     fun exists(tag:String):Boolean{val found=tags(tag);return try{assertTrue("Duplicate UI tag: $tag",found.size<=1);found.isNotEmpty()}finally{found.forEach{it.recycle()}}}
     fun textExists(text:String):Boolean{val found=nodes{it.text?.toString()==text||it.contentDescription?.toString()==text};return try{found.isNotEmpty()}finally{found.forEach{it.recycle()}}}
+    fun textContains(text:String):Boolean{val found=nodes{it.text?.toString()?.contains(text)==true||it.contentDescription?.toString()?.contains(text)==true||it.error?.toString()?.contains(text)==true};return try{found.isNotEmpty()}finally{found.forEach{it.recycle()}}}
+    fun checked(tag:String)=inspect(tag){it.isChecked}
     fun enabled(tag:String)=inspect(tag){it.isEnabled}
     fun focused(tag:String)=inspect(tag){it.isFocused}
     fun bounds(tag:String)=inspect(tag){Rect().also(it::getBoundsInScreen)}
