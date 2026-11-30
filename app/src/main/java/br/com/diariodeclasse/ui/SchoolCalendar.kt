@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,7 +28,19 @@ data class CalendarMarker(val text:String="",val description:String,val planned:
     val ym=YearMonth.of(year,month)
     LazyColumn(Modifier.fillMaxSize().testTag(tag),contentPadding=PaddingValues(NoctuaSpace.medium),verticalArrangement=Arrangement.spacedBy(NoctuaSpace.small)) {
         item {
-            Choice("Mês do ano letivo $year",(1..12).map{"$it • ${YearMonth.of(year,it).month.getDisplayName(TextStyle.FULL,brLocale)}"},"$month • ${ym.month.getDisplayName(TextStyle.FULL,brLocale)}"){changeMonth(it.substringBefore(" •").toInt())}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom) {
+                IconButton(onClick={if(month>1)changeMonth(month-1)},enabled=month>1,
+                    modifier=Modifier.sizeIn(minWidth=NoctuaSpace.touch,minHeight=NoctuaSpace.touch).testTag("$tag-month-previous")) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft,contentDescription="Mês anterior")
+                }
+                Box(Modifier.weight(1f).testTag("$tag-month-selector")) {
+                    Choice("Mês do ano letivo $year",(1..12).map{"$it • ${YearMonth.of(year,it).month.getDisplayName(TextStyle.FULL,brLocale)}"},"$month • ${ym.month.getDisplayName(TextStyle.FULL,brLocale)}"){changeMonth(it.substringBefore(" •").toInt())}
+                }
+                IconButton(onClick={if(month<12)changeMonth(month+1)},enabled=month<12,
+                    modifier=Modifier.sizeIn(minWidth=NoctuaSpace.touch,minHeight=NoctuaSpace.touch).testTag("$tag-month-next")) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,contentDescription="Próximo mês")
+                }
+            }
             if(instruction.isNotBlank()) Text(instruction,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
