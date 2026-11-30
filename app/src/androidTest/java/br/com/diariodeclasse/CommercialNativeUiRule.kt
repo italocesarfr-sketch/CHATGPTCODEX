@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
-import androidx.activity.ComponentActivity
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.rules.TestRule
@@ -17,11 +16,11 @@ import org.junit.runners.model.Statement
  * Uses the official Accessibility extra-data testTag, never a DAO or auth/engine shortcut.
  * All deadlines are the existing probes' deadlines; polling waits for explicit state.
  */
-class CommercialNativeUiRule(activityType:Class<out ComponentActivity> = MainActivity::class.java):TestRule {
-    private val launch=ActivityScenarioRule(activityType)
+class CommercialNativeUiRule:TestRule {
+    private val launch=ActivityScenarioRule(MainActivity::class.java)
     private val instrument get()=InstrumentationRegistry.getInstrumentation()
     private val automation get()=instrument.uiAutomation
-    val activity:ComponentActivity get(){lateinit var value:ComponentActivity;launch.scenario.onActivity{value=it};return value}
+    val activity:MainActivity get(){lateinit var value:MainActivity;launch.scenario.onActivity{value=it};return value}
     override fun apply(base:Statement,description:Description)=object:Statement(){
         override fun evaluate(){
             val previous=automation.serviceInfo

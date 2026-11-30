@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.view.View
 import android.view.accessibility.AccessibilityWindowInfo
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
@@ -34,7 +33,7 @@ import java.io.File
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TeacherKeyboardNativeTest {
-    @get:Rule val ui=CommercialNativeUiRule(ComponentActivity::class.java)
+    @get:Rule val ui=CommercialNativeUiRule()
     private val instrument get()=InstrumentationRegistry.getInstrumentation()
     private lateinit var app:DiaryApplication
     private lateinit var vm:DiaryViewModel
@@ -57,7 +56,10 @@ class TeacherKeyboardNativeTest {
         val activity=ui.activity
         instrument.runOnMainSync{activity.setContent {
             val data by vm.data.collectAsState();root=LocalView.current
-            NoctuaTheme {Surface(Modifier.widthIn(max=360.dp).fillMaxSize().imePadding().semantics{testTagsAsResourceId=true}) {
+            // MainActivity's actual edge-to-edge window, with the same system/IME
+            // inset handling as DiaryApp. A plain test ComponentActivity can pan
+            // instead of delivering those insets and conceal a focused field.
+            NoctuaTheme {Surface(Modifier.widthIn(max=360.dp).fillMaxSize().systemBarsPadding().imePadding().semantics{testTagsAsResourceId=true}) {
                 if(data.students.count{it.classId==c.id}==36)GradeScreen(vm,data,a,{}, {})else Text("Carregando fixture")
             }}
         }}
