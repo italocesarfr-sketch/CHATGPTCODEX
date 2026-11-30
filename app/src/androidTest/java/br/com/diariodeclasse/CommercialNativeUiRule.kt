@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.activity.ComponentActivity
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.rules.TestRule
@@ -16,11 +17,11 @@ import org.junit.runners.model.Statement
  * Uses the official Accessibility extra-data testTag, never a DAO or auth/engine shortcut.
  * All deadlines are the existing probes' deadlines; polling waits for explicit state.
  */
-class CommercialNativeUiRule:TestRule {
-    private val launch=ActivityScenarioRule(MainActivity::class.java)
+class CommercialNativeUiRule(activityType:Class<out ComponentActivity> = MainActivity::class.java):TestRule {
+    private val launch=ActivityScenarioRule(activityType)
     private val instrument get()=InstrumentationRegistry.getInstrumentation()
     private val automation get()=instrument.uiAutomation
-    val activity:MainActivity get(){lateinit var value:MainActivity;launch.scenario.onActivity{value=it};return value}
+    val activity:ComponentActivity get(){lateinit var value:ComponentActivity;launch.scenario.onActivity{value=it};return value}
     override fun apply(base:Statement,description:Description)=object:Statement(){
         override fun evaluate(){
             val previous=automation.serviceInfo
@@ -69,6 +70,18 @@ class CommercialNativeUiRule:TestRule {
     fun exists(tag:String):Boolean{val found=tags(tag);return try{assertTrue("Duplicate UI tag: $tag",found.size<=1);found.isNotEmpty()}finally{found.forEach{it.recycle()}}}
     fun textExists(text:String):Boolean{val found=nodes{it.text?.toString()==text||it.contentDescription?.toString()==text};return try{found.isNotEmpty()}finally{found.forEach{it.recycle()}}}
     fun enabled(tag:String)=inspect(tag){it.isEnabled}
+    fun focused(tag:String)=inspect(tag){it.isFocused}
+    fun bounds(tag:String)=inspect(tag){Rect().also(it::getBoundsInScreen)}
+    fun imeAction(tag:String)=inspect(tag){n->
+        val action=AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
+        assertTrue("Native IME action unavailable: $tag",n.actionList.any{it.id==action})
+        assertTrue("Native IME action refused: $tag",n.performAction(action))
+    }
+    fun clickText(text:String){
+        val found=nodes{(it.text?.toString()==text||it.contentDescription?.toString()==text)&&it.isClickable}
+        try{assertEquals("Expected one clickable UI label: $text",1,found.size);assertTrue(found.single().performAction(AccessibilityNodeInfo.ACTION_CLICK))}
+        finally{found.forEach{it.recycle()}}
+    }
     fun clickable(tag:String)=inspect(tag){it.isClickable||it.actionList.any{a->a.id==AccessibilityNodeInfo.ACTION_CLICK}}
     fun visible(tag:String)=inspect(tag){val r=Rect();it.getBoundsInScreen(r);it.isVisibleToUser&&!r.isEmpty}
     fun assertEnabled(tag:String){assertTrue("UI control must be enabled: $tag",enabled(tag))}

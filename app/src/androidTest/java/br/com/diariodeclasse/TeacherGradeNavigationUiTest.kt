@@ -95,30 +95,8 @@ class TeacherGradeNavigationUiTest {
         val folder=File(app.filesDir,"teacher-ux-screenshots").apply{mkdirs()}
         requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()).let{bitmap->File(folder,"$name.png").outputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)};bitmap.recycle()}
     }
-    private fun trace(stage:String){File(app.filesDir,"teacher-ux-progress.txt").appendText("$stage\n")}
     private fun holdWrites()=CompletableDeferred<Unit>().also{gates+=it;vm.act{it.await()}}
     private fun chooseAlphabetical(){compose.onNodeWithTag("grades-list").performScrollToIndex(0);compose.onNodeWithText("Nº da chamada ▾").performClick();compose.onNodeWithText("Nome A–Z").performClick()}
-    @Test fun thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites() {
-        focus(1)
-        for(n in 1..36) {
-            trace("36 students: editing position $n")
-            val value=if(n==1)0.0 else n%10+0.5
-            field(n).performTextReplacement(value.toString());field(n).performImeAction()
-            trace("36 students: action sent at position $n")
-            if(n<36) {
-                focused(n+1)
-                compose.waitUntil(10000){ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime())==true}
-                if(n==1)shot("grade-next-keyboard")
-            } else {settled();field(n).assertIsNotFocused();compose.waitUntil(10000){ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime())!=true}}
-            assertEquals(value,grade(n)!!,0.0)
-            trace("36 students: commit and focus confirmed at position $n")
-        }
-        assertEquals(36,audit());assertEquals(36,runBlocking{app.repository.dao.activityGrades(a.id).size})
-        val file=File(app.filesDir,"teacher-ux-grade-reopen.txt")
-        val reopened=DiaryDatabase.open(app,app.repository.db.openHelper.databaseName!!)
-        try{assertEquals(36,runBlocking{reopened.dao().activityGrades(a.id).size});assertEquals(0.0,runBlocking{reopened.dao().activityGrades(a.id).single{it.studentId==id(1)}.value!!},0.0);file.writeText("36 fictitious grades persisted; zero preserved; no duplicate writes; reopened Room read passed.")}
-        finally{reopened.close()}
-    }
     @Test fun invalidDoesNotAdvanceAndDecimalZeroAndEmptyKeepTheirMeaning() {
         focus(1);field(1).performTextReplacement("99");field(1).performImeAction();field(1).assertIsFocused();assertEquals(7.5,grade(1)!!,0.0);assertEquals(0,audit())
         field(1).performTextReplacement("2,5");field(1).performImeAction();focused(2);assertEquals(2.5,grade(1)!!,0.0)
@@ -132,14 +110,6 @@ class TeacherGradeNavigationUiTest {
         val movements=runBlocking{app.backupManager.snapshot().relocations}
         focus(2);field(2).performTextReplacement("4");field(2).performImeAction();focused(4)
         assertNull(grade(3));assertEquals(movements,runBlocking{app.backupManager.snapshot().relocations})
-    }
-    @Test fun filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes() {
-        chooseAlphabetical();compose.onNodeWithTag("grades-list").performScrollToIndex(1)
-        compose.onNodeWithTag("grade-search").performTextReplacement("FICTICIA");compose.onNodeWithTag("grade-search").performImeAction()
-        focus(2);field(2).performTextReplacement("6");field(2).performImeAction();focused(1)
-        field(1).performTextReplacement("3,5");field(1).performImeAction();settled();field(1).assertIsNotFocused()
-        assertEquals(6.0,grade(2)!!,0.0);assertEquals(3.5,grade(1)!!,0.0);assertEquals(2,audit())
-        assertEquals(listOf(1,2,3),runBlocking{app.repository.dao.roster(c.id)}.sortedBy{it.number}.take(3).map{it.number})
     }
     @Test fun filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent() {
         focus(1);val gate=holdWrites();field(1).performTextReplacement("4");field(1).performImeAction()

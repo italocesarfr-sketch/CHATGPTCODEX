@@ -8,6 +8,7 @@ collect() {
   adb exec-out run-as br.com.diariodeclasse tar -cf - files/teacher-ux-screenshots > build/teacher-ux/screenshots.tar || true
   adb exec-out run-as br.com.diariodeclasse cat files/teacher-ux-grade-reopen.txt > build/teacher-ux/grade-reopen.txt || true
   adb exec-out run-as br.com.diariodeclasse cat files/teacher-ux-progress.txt > build/teacher-ux/progress.txt || true
+  adb exec-out run-as br.com.diariodeclasse cat files/teacher-ux-progress-native.txt > build/teacher-ux/progress-native.txt || true
   adb shell uiautomator dump /sdcard/teacher-ux.xml > /dev/null || true
   adb pull /sdcard/teacher-ux.xml build/teacher-ux/final-ui.xml > /dev/null || true
   adb shell dumpsys input_method > build/teacher-ux/input-method.txt || true
@@ -31,7 +32,8 @@ s=Path(sys.argv[1]).read_text();n=int(sys.argv[2])
 assert f'OK ({n} tests)' in s and s.count('INSTRUMENTATION_STATUS_CODE: 0\n')==n
 PY
 }
-proof navigation br.com.diariodeclasse.CalendarMonthNavigationTest,br.com.diariodeclasse.TeacherGradeNavigationUiTest 14
+proof native-keyboard br.com.diariodeclasse.TeacherKeyboardNativeTest 2
+proof navigation br.com.diariodeclasse.CalendarMonthNavigationTest,br.com.diariodeclasse.TeacherGradeNavigationUiTest 12
 proof regressions br.com.diariodeclasse.AttendanceMonthlyInstrumentedTest,br.com.diariodeclasse.PromptTwoRoomInstrumentedTest,br.com.diariodeclasse.AcademicAuxiliaryCaptureTest,br.com.diariodeclasse.ExportLayoutInstrumentedTest,br.com.diariodeclasse.PromptTwoUiInstrumentedTest#attendanceXlsxPreviewPickerCancelAndShareLeaveAllSchoolDataUnchanged,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#everyExistingModelHasDirectActionsAndPreviewIsOptionalAndReadOnly,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#directTermSelectionChangesCopyAndPreviewButNotReportsAndReentryInheritsReports,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#allFourTermsAndWholeYearAreRealAndScopedToEachModel,br.com.diariodeclasse.ActivityCopiesUiTest#gradeSearchSortAndInvalidDraftSurviveFilteringAndRecreation 20
 adb exec-out run-as br.com.diariodeclasse cat files/phase35-monthly.xlsx > build/teacher-ux/android-monthly.xlsx
 python3 scripts/validate-monthly-attendance.py --android build/teacher-ux/android-monthly.xlsx
