@@ -1,0 +1,65 @@
+name: NOcTuA — produtividade do professor, somente testes locais
+on:
+  push:
+    branches: [feature/teacher-ux-navigation-036]
+    paths: ['app/**', 'scripts/validate-*', 'scripts/ci/test-teacher-ux.sh', '.github/workflows/teacher-ux.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  teacher-ux-proof:
+    if: github.ref == 'refs/heads/feature/teacher-ux-navigation-036'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NOCTUA_AUTH_LIVE_FILE: ''
+      NOCTUA_HOMOLOGACAO_AUTH_TEST_FILE: ''
+      NOCTUA_HOMOLOGACAO_AUTH_TEST_AUTHORIZED: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+      - name: JVM e APKs exclusivos do AVD descartável
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - name: Leitor independente — modelos anteriores e chamada mensal
+        run: |
+          python3 -m pip install openpyxl==3.1.5
+          python3 scripts/validate-spreadsheets.py app/build/exports-validation
+          python3 scripts/validate-spreadsheets.py app/build/attendance-export-validation
+          python3 scripts/validate-spreadsheets.py app/build/export-term-validation
+          python3 scripts/validate-lesson-plans.py
+          python3 scripts/validate-monthly-attendance.py
+      - name: KVM somente do runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          avd-name: noctua_teacher_ux_${{ github.run_id }}_${{ github.run_attempt }}
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan -memory 2048 -cores 2
+          script: bash scripts/ci/test-teacher-ux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: produtividade-professor-evidencias
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/monthly-attendance-validation/
+            app/build/*-validation/independent-reader-result.json
+            build/teacher-ux/
+          retention-days: 30
