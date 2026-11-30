@@ -72,6 +72,10 @@ class CommercialNativeUiRule:TestRule {
     fun checked(tag:String)=inspect(tag){it.isChecked}
     fun enabled(tag:String)=inspect(tag){it.isEnabled}
     fun focused(tag:String)=inspect(tag){it.isFocused}
+    fun focusedIfPresent(tag:String):Boolean {
+        val found=tags(tag)
+        return try{assertTrue("Duplicate UI tag: $tag",found.size<=1);found.singleOrNull()?.isFocused==true}finally{found.forEach{it.recycle()}}
+    }
     fun bounds(tag:String)=inspect(tag){Rect().also(it::getBoundsInScreen)}
     fun imeAction(tag:String)=inspect(tag){n->
         val action=AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
@@ -117,7 +121,7 @@ class CommercialNativeUiRule:TestRule {
         while(true){
             if(exists(tag)&&visible(tag))return
             check(SystemClock.elapsedRealtime()<deadline){"UI scroll target not reachable: $tag"}
-            val found=tags(tag)
+            val found=if(backwards)emptyList()else tags(tag)
             val shown=try{found.singleOrNull()?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)==true}finally{found.forEach{it.recycle()}}
             if(!shown){
                 val scrolls=nodes{it.isScrollable&&it.isVisibleToUser}

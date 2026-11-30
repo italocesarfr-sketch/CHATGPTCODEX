@@ -26,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.*
 import org.junit.Assert.*
+import org.junit.rules.TestName
 import java.io.File
 
 /** All eight grade keyboard scenarios, real Android frames/IME/accessibility.
@@ -35,6 +36,7 @@ import java.io.File
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TeacherKeyboardNativeTest {
     @get:Rule val ui=CommercialNativeUiRule()
+    @get:Rule val testName=TestName()
     private val instrument get()=InstrumentationRegistry.getInstrumentation()
     private lateinit var app:DiaryApplication
     private lateinit var vm:DiaryViewModel
@@ -74,7 +76,7 @@ class TeacherKeyboardNativeTest {
     @After fun cleanup() {
         gates.forEach{it.complete(Unit)}
         val activity=ui.activity
-        try{shot("grade-native-last-view");instrument.runOnMainSync{activity.setContent{Text("Concluído")}};instrument.waitForIdleSync()}
+        try{shot("grade-native-${testName.methodName}");instrument.runOnMainSync{activity.setContent{Text("Concluído")}};instrument.waitForIdleSync()}
         finally {
             runBlocking{vm.awaitPendingWrites()};dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
             for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_native_$event")
@@ -106,8 +108,14 @@ class TeacherKeyboardNativeTest {
     private fun settled(){ui.waitUntil(10000){!vm.saving.value};ui.waitForIdle()}
     private fun holdWrites()=CompletableDeferred<Unit>().also{gates+=it;vm.act{it.await()}}
     private fun dropFailure(){for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_native_fail_$event")}
-    private fun chooseAlphabetical(){
+    private fun searchHeader(){
+        // Manual filter/order changes may dismiss the keyboard. Keep it open
+        // for every automatic Next; never do this in the sequential-entry loop.
+        if(keyboardVisible()){instrument.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);ui.waitUntil(10000){!keyboardVisible()}}
         ui.scrollTo("grade-search",backwards=true)
+    }
+    private fun chooseAlphabetical(){
+        searchHeader()
         ui.clickText("Nº da chamada ▾");ui.clickText("Nome A–Z")
         ui.waitUntil(10000){ui.textExists("Nome A–Z ▾")&&!ui.textExists("Nome A–Z")}
     }
@@ -118,7 +126,10 @@ class TeacherKeyboardNativeTest {
             val value=if(n==1)0.0 else n%10+0.5
             ui.replaceText(field(n),value.toString());ui.imeAction(field(n))
             if(n<36){focused(n+1);if(n==1)shot("grade-next-keyboard")}
-            else ui.waitUntil(10000){!vm.saving.value&&!ui.focused(field(n))&&!keyboardVisible()}
+            else {
+                ui.waitUntil(10000){!vm.saving.value&&!ui.focusedIfPresent(field(n))&&!keyboardVisible()}
+                assertTrue(ui.exists("grades-list"))
+            }
             assertEquals(value,grade(n)!!,0.0);trace("commit and focus confirmed at position $n")
         }
         assertEquals(36,audit());assertEquals(36,runBlocking{app.repository.dao.activityGrades(a.id).size})
@@ -145,7 +156,8 @@ class TeacherKeyboardNativeTest {
         ui.replaceText(field(2),"6");ui.imeAction(field(2));focused(1)
         trace("filtered: next followed alphabetical IDs")
         ui.replaceText(field(1),"3,5");ui.imeAction(field(1))
-        ui.waitUntil(10000){!vm.saving.value&&!ui.focused(field(1))&&!keyboardVisible()}
+        ui.waitUntil(10000){!vm.saving.value&&!ui.focusedIfPresent(field(1))&&!keyboardVisible()}
+        assertTrue(ui.exists("grades-list"))
         assertEquals(6.0,grade(2)!!,0.0);assertEquals(3.5,grade(1)!!,0.0);assertEquals(2,audit())
         assertEquals(listOf(1,2,3),runBlocking{app.repository.dao.roster(c.id)}.sortedBy{it.number}.take(3).map{it.number})
         shot("grade-filter-last-done")
@@ -171,7 +183,7 @@ class TeacherKeyboardNativeTest {
     }
     @Test fun filterChangedWhileSavingCannotStealFocusOrAddressAnotherStudent() {
         initialFocus(1);val gate=holdWrites();ui.replaceText(field(1),"4");ui.imeAction(field(1))
-        ui.scrollTo("grade-search",backwards=true);ui.click("grade-search");ui.replaceText("grade-search","Áurea")
+        searchHeader();ui.click("grade-search");ui.replaceText("grade-search","Áurea")
         gate.complete(Unit);settled();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2))
         assertTrue(ui.focused("grade-search"));assertEquals(1,audit())
     }
