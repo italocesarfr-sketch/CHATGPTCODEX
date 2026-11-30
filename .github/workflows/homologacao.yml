@@ -18,7 +18,7 @@ permissions:
   contents: read
 jobs:
   homologacao:
-    if: github.ref == 'refs/heads/sync/academic-complete-0220' || ((github.ref == 'refs/heads/sync/academic-commercial-auto-031' || (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035')) && inputs.commercial_auto == true)
+    if: github.ref == 'refs/heads/sync/academic-complete-0220' || ((github.ref == 'refs/heads/sync/academic-commercial-auto-031' || (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035' || github.ref == 'refs/heads/feature/teacher-ux-navigation-036')) && inputs.commercial_auto == true)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -59,13 +59,13 @@ jobs:
           python3 scripts/validate-auth-apk.py app/build/outputs/apk/homologacao/app-homologacao.apk
           sha256sum app/build/outputs/apk/homologacao/app-homologacao.apk > build/homologacao-apk.sha256
       - name: KVM para prova do ícone no APK paralelo
-        if: (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035')
+        if: (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035' || github.ref == 'refs/heads/feature/teacher-ux-navigation-036')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        if: (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035')
+        if: (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035' || github.ref == 'refs/heads/feature/teacher-ux-navigation-036')
         with:
           api-level: 30
           arch: x86_64
@@ -89,7 +89,7 @@ jobs:
           name: homologacao-testes-locais
           path: app/build/test-results/
       - uses: actions/upload-artifact@v4
-        if: always() && (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035')
+        if: always() && (github.ref == 'refs/heads/sync/academic-commercial-onboarding-034' || github.ref == 'refs/heads/feature/attendance-monthly-xlsx-035' || github.ref == 'refs/heads/feature/teacher-ux-navigation-036')
         with:
           name: homologacao-launcher-diagnostico
           path: build/homologacao-launcher/
