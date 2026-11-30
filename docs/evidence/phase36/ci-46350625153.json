@@ -1,0 +1,22 @@
+{
+  "run": 46350625153,
+  "sha": "0d6179f6e530a57c37cf30d31275fc35be874657",
+  "passed": 1,
+  "failed": 1,
+  "ignored": 0,
+  "native36Students": {
+    "passed": true,
+    "sqlWrites": 36,
+    "persistedGrades": 36,
+    "exactStudentIdsAndValuesOnRoomReopen": true,
+    "zeroPreserved": true,
+    "realImeVisibleThroughout": true,
+    "noManualScrollAfterFirstStudent": true
+  },
+  "failure": "Native order-label lookup before any grade edit in the filtered scenario",
+  "notReached": {
+    "navigation": 12,
+    "regressions": 20
+  },
+  "apkGatePassed": false
+}

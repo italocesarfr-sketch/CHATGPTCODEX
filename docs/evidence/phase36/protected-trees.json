@@ -1,0 +1,42 @@
+{
+  "app/src/main/java/br/com/diariodeclasse/data": {
+    "base": "13e4aa203133f91d4c10fb94d6e9cf8be56552f2",
+    "current": "13e4aa203133f91d4c10fb94d6e9cf8be56552f2",
+    "unchanged": true
+  },
+  "app/src/main/java/br/com/diariodeclasse/auth": {
+    "base": "16baed5c895955f04bb2fb0fbf14a42adaeee563",
+    "current": "16baed5c895955f04bb2fb0fbf14a42adaeee563",
+    "unchanged": true
+  },
+  "app/src/main/java/br/com/diariodeclasse/sync": {
+    "base": "b46df057863fc034fd1667b0af025dff9d1ed0f6",
+    "current": "b46df057863fc034fd1667b0af025dff9d1ed0f6",
+    "unchanged": true
+  },
+  "app/src/main/java/br/com/diariodeclasse/export": {
+    "base": "027e2ca5be0fd43e110b6010ed415f7908af3310",
+    "current": "027e2ca5be0fd43e110b6010ed415f7908af3310",
+    "unchanged": true
+  },
+  "app/schemas": {
+    "base": "03a8c6d9b82c3b815842dee8296b7cd207070273",
+    "current": "03a8c6d9b82c3b815842dee8296b7cd207070273",
+    "unchanged": true
+  },
+  "supabase": {
+    "base": "cebe0c397195237d1b68cc1b0f77870dcb1c1579",
+    "current": "cebe0c397195237d1b68cc1b0f77870dcb1c1579",
+    "unchanged": true
+  },
+  "app/build.gradle.kts": {
+    "base": "fa6095c4e928711b07c3256b3b06ad031913864b",
+    "current": "fa6095c4e928711b07c3256b3b06ad031913864b",
+    "unchanged": true
+  },
+  "app/src/main/AndroidManifest.xml": {
+    "base": "08c1ee9e5f11976788516516e006b87cb86343f7",
+    "current": "08c1ee9e5f11976788516516e006b87cb86343f7",
+    "unchanged": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "run": 46349673705,
+  "sha": "8688809f8da5d048e3d87ddad915349be908ae93",
+  "passed": 7,
+  "failed": 1,
+  "notCompleted": 6,
+  "ignored": 0,
+  "processCrashed": true,
+  "confirmedPositionsBeforeFailure": 27,
+  "stage": "36-student IME sequence: action at position 28",
+  "regressionSuite": "not reached"
+}

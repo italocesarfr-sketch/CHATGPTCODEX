@@ -1,0 +1,13 @@
+{
+  "run": 46348657245,
+  "sha": "3c5d670542e384f654e59c968f14551704d598ac",
+  "android": {
+    "passed": 10,
+    "failed": 4,
+    "ignored": 0
+  },
+  "knownFailures": [
+    "Two Compose measure/layout reentrancy failures while navigating with IME; two subsequent fixture trigger collisions after failed UI cleanup"
+  ],
+  "exportRegression": "Not reached after required navigation proof failed; must pass on corrected run"
+}
