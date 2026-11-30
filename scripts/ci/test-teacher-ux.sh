@@ -7,6 +7,7 @@ mkdir -p build/teacher-ux
 collect() {
   adb exec-out run-as br.com.diariodeclasse tar -cf - files/teacher-ux-screenshots > build/teacher-ux/screenshots.tar || true
   adb exec-out run-as br.com.diariodeclasse cat files/teacher-ux-grade-reopen.txt > build/teacher-ux/grade-reopen.txt || true
+  adb exec-out run-as br.com.diariodeclasse cat files/teacher-ux-progress.txt > build/teacher-ux/progress.txt || true
   adb shell uiautomator dump /sdcard/teacher-ux.xml > /dev/null || true
   adb pull /sdcard/teacher-ux.xml build/teacher-ux/final-ui.xml > /dev/null || true
   adb shell dumpsys input_method > build/teacher-ux/input-method.txt || true

@@ -14,9 +14,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlin.coroutines.resume
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
@@ -46,6 +48,7 @@ private data class GradeNavigationContext(val activityId:String,val classId:Stri
     val students=GradeRoster.select(data.currentRoster(a.classId,showRelocated).filter{it.enrolled(a.date)},query,GradeRosterOrder.valueOf(orderName))
     val list=rememberLazyListState()
     val keyboard=LocalSoftwareKeyboardController.current
+    val view=LocalView.current
     val scope=rememberCoroutineScope()
     val requesters=remember(a.id){mutableMapOf<String,FocusRequester>()}
     val visibility=remember(a.id){mutableMapOf<String,BringIntoViewRequester>()}
@@ -59,6 +62,14 @@ private data class GradeNavigationContext(val activityId:String,val classId:Stri
     val context=GradeNavigationContext(a.id,a.classId,a.date,a.maximum,query,orderName,showRelocated,students.map{it.id to (it.status!="Remanejado")})
     val currentContext by rememberUpdatedState(context)
     val currentStudents by rememberUpdatedState(students)
+    // Lazy layout can publish visible items during its measure pass. Focus and
+    // bring-into-view must run on the next Android UI turn, outside that pass;
+    // a frame-clock callback alone does not guarantee this (including in tests).
+    suspend fun afterLayout()=suspendCancellableCoroutine<Unit>{continuation->
+        val posted=Runnable{if(continuation.isActive)continuation.resume(Unit)}
+        view.post(posted)
+        continuation.invokeOnCancellation{view.removeCallbacks(posted)}
+    }
     fun advance(id:String,text:String,editVersion:Long,currentDraft:()->Pair<String,Long>) {
         val input=gradeInputValue(text,a.maximum)
         if(!input.valid||advancingFrom!=null||focusedId!=id)return
@@ -89,10 +100,10 @@ private data class GradeNavigationContext(val activityId:String,val classId:Stri
                 // scroll/layout: a filter, reorder or manual focus cancels this request.
                 list.scrollToItem(4+currentStudents.indexOfFirst{it.id==next})
                 snapshotFlow{list.layoutInfo.visibleItemsInfo.any{it.key==next}||!unchanged()||focusEpoch!=originalFocus}.first{it}
-                withFrameNanos { }
+                afterLayout()
                 if(!unchanged()||focusEpoch!=originalFocus)return@launch
                 requesters[next]?.requestFocus()
-                withFrameNanos { }
+                afterLayout()
                 if(unchanged()&&focusedId==next){visibility[next]?.bringIntoView();keyboard?.show()}
             }catch(e:CancellationException){throw e}
             catch(_:Exception){if(unchanged())navigationErrors=navigationErrors+(id to "Não foi possível avançar. Confira a nota e tente novamente.")}

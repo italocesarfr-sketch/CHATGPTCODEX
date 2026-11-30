@@ -70,12 +70,17 @@ class TeacherGradeNavigationUiTest {
     }
     private fun dropFailure(){for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_fail_$event")}
     @After fun clean() {
-        gates.forEach{it.complete(Unit)};compose.runOnIdle{screen="closed"};compose.waitForIdle()
-        runBlocking{vm.awaitPendingWrites()};dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
-        for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_audit_$event")
-        app.repository.db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS teacher_ux_audit")
-        models.clear()
-        runBlocking {for(school in listOf(c,destination))if(app.repository.dao.schoolClass(school.id)!=null){val p=app.repository.previewClassDeletion(school.id);app.repository.deleteClass(p,p.confirmation)}}
+        gates.forEach{it.complete(Unit)}
+        try{compose.runOnIdle{screen="closed"};compose.waitForIdle()}
+        finally {
+            // A failed UI assertion must not strand synthetic SQL triggers and
+            // turn the next test into a misleading fixture collision.
+            runBlocking{vm.awaitPendingWrites()};dropFailure();vm.retry();runBlocking{vm.awaitPendingWrites()}
+            for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_audit_$event")
+            app.repository.db.openHelper.writableDatabase.execSQL("DROP TABLE IF EXISTS teacher_ux_audit")
+            models.clear()
+            runBlocking {for(school in listOf(c,destination))if(app.repository.dao.schoolClass(school.id)!=null){val p=app.repository.previewClassDeletion(school.id);app.repository.deleteClass(p,p.confirmation)}}
+        }
     }
     private fun focus(n:Int){compose.onNodeWithTag("grades-list").performScrollToNode(hasTestTag("grade-value-${id(n)}"));field(n).performClick();focused(n)}
     private fun focused(n:Int) {
@@ -90,19 +95,23 @@ class TeacherGradeNavigationUiTest {
         val folder=File(app.filesDir,"teacher-ux-screenshots").apply{mkdirs()}
         requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()).let{bitmap->File(folder,"$name.png").outputStream().use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)};bitmap.recycle()}
     }
+    private fun trace(stage:String){File(app.filesDir,"teacher-ux-progress.txt").appendText("$stage\n")}
     private fun holdWrites()=CompletableDeferred<Unit>().also{gates+=it;vm.act{it.await()}}
     private fun chooseAlphabetical(){compose.onNodeWithTag("grades-list").performScrollToIndex(0);compose.onNodeWithText("Nº da chamada ▾").performClick();compose.onNodeWithText("Nome A–Z").performClick()}
     @Test fun thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites() {
         focus(1)
         for(n in 1..36) {
+            trace("36 students: editing position $n")
             val value=if(n==1)0.0 else n%10+0.5
             field(n).performTextReplacement(value.toString());field(n).performImeAction()
+            trace("36 students: action sent at position $n")
             if(n<36) {
                 focused(n+1)
                 compose.waitUntil(10000){ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime())==true}
                 if(n==1)shot("grade-next-keyboard")
             } else {settled();field(n).assertIsNotFocused();compose.waitUntil(10000){ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime())!=true}}
             assertEquals(value,grade(n)!!,0.0)
+            trace("36 students: commit and focus confirmed at position $n")
         }
         assertEquals(36,audit());assertEquals(36,runBlocking{app.repository.dao.activityGrades(a.id).size})
         val file=File(app.filesDir,"teacher-ux-grade-reopen.txt")
@@ -141,6 +150,7 @@ class TeacherGradeNavigationUiTest {
     @Test fun orderChangedWhileSavingCancelsTheOldTarget() {
         focus(1);val gate=holdWrites();field(1).performTextReplacement("4");field(1).performImeAction();chooseAlphabetical()
         gate.complete(Unit);settled();compose.waitForIdle();assertEquals(4.0,grade(1)!!,0.0);assertNull(grade(2));assertEquals(1,audit())
+        compose.onAllNodes(hasTestTag("grade-value-${id(2)}") and isFocused()).assertCountEquals(0)
     }
     @Test fun physicalEnterUsesTheSameConfirmedNavigation() {
         focus(1);field(1).performTextReplacement("5.25")
