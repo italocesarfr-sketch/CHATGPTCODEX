@@ -27,12 +27,14 @@ proof() {
   python3 scripts/check-instrumentation.py "build/teacher-ux/$name.txt"
   python3 - "build/teacher-ux/$name.txt" "$expected" <<'PY'
 from pathlib import Path
-import sys
+import re,sys
 s=Path(sys.argv[1]).read_text();n=int(sys.argv[2])
-assert f'OK ({n} tests)' in s and s.count('INSTRUMENTATION_STATUS_CODE: 0\n')==n
+m=re.search(r'OK \((\d+) tests?\)',s)
+assert m and int(m[1])==n and s.count('INSTRUMENTATION_STATUS_CODE: 0\n')==n
 PY
 }
-proof native-keyboard br.com.diariodeclasse.TeacherKeyboardNativeTest 2
+proof native-filter br.com.diariodeclasse.TeacherKeyboardNativeTest#filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes 1
+proof native-keyboard br.com.diariodeclasse.TeacherKeyboardNativeTest#thirtySixStudentsAdvanceWithImeScrollAndKeyboardWithoutDuplicateWrites 1
 proof navigation br.com.diariodeclasse.CalendarMonthNavigationTest,br.com.diariodeclasse.TeacherGradeNavigationUiTest 12
 proof regressions br.com.diariodeclasse.AttendanceMonthlyInstrumentedTest,br.com.diariodeclasse.PromptTwoRoomInstrumentedTest,br.com.diariodeclasse.AcademicAuxiliaryCaptureTest,br.com.diariodeclasse.ExportLayoutInstrumentedTest,br.com.diariodeclasse.PromptTwoUiInstrumentedTest#attendanceXlsxPreviewPickerCancelAndShareLeaveAllSchoolDataUnchanged,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#everyExistingModelHasDirectActionsAndPreviewIsOptionalAndReadOnly,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#directTermSelectionChangesCopyAndPreviewButNotReportsAndReentryInheritsReports,br.com.diariodeclasse.ExportLifecycleUiInstrumentedTest#allFourTermsAndWholeYearAreRealAndScopedToEachModel,br.com.diariodeclasse.ActivityCopiesUiTest#gradeSearchSortAndInvalidDraftSurviveFilteringAndRecreation 20
 adb exec-out run-as br.com.diariodeclasse cat files/phase35-monthly.xlsx > build/teacher-ux/android-monthly.xlsx

@@ -111,7 +111,7 @@ class CommercialNativeUiRule(activityType:Class<out ComponentActivity> = MainAct
                 Bundle().apply{putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value)}))}
     }
     /** Scroll only the visible dialog container until the requested control is actually visible. */
-    fun scrollTo(tag:String,timeout:Long=15000){
+    fun scrollTo(tag:String,timeout:Long=15000,backwards:Boolean=false){
         val deadline=SystemClock.elapsedRealtime()+timeout
         while(true){
             if(exists(tag)&&visible(tag))return
@@ -120,7 +120,7 @@ class CommercialNativeUiRule(activityType:Class<out ComponentActivity> = MainAct
             val shown=try{found.singleOrNull()?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)==true}finally{found.forEach{it.recycle()}}
             if(!shown){
                 val scrolls=nodes{it.isScrollable&&it.isVisibleToUser}
-                try{scrolls.any{it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)}}
+                try{scrolls.any{it.performAction(if(backwards)AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)}}
                 finally{scrolls.forEach{it.recycle()}}
             }
             instrument.waitForIdleSync()

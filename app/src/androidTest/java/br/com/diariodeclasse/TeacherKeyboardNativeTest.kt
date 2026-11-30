@@ -65,7 +65,7 @@ class TeacherKeyboardNativeTest {
     }
     @After fun cleanup() {
         val activity=ui.activity
-        try{instrument.runOnMainSync{activity.setContent{Text("Concluído")}};instrument.waitForIdleSync()}
+        try{shot("grade-native-last-view");instrument.runOnMainSync{activity.setContent{Text("Concluído")}};instrument.waitForIdleSync()}
         finally {
             runBlocking{vm.awaitPendingWrites()}
             for(event in listOf("INSERT","UPDATE"))app.repository.db.openHelper.writableDatabase.execSQL("DROP TRIGGER IF EXISTS ux_native_$event")
@@ -114,14 +114,23 @@ class TeacherKeyboardNativeTest {
         shot("grade-last-done")
     }
     @Test fun filteredAlphabeticalOrderUsesIdsAndTheLastVisibleStudentFinishes() {
+        trace("filtered: opening order")
         ui.clickText("Nº da chamada ▾");ui.clickText("Nome A–Z")
+        ui.waitUntil(10000){ui.textExists("Nome A–Z ▾")&&!ui.textExists("Nome A–Z")}
+        trace("filtered: order committed; recovering search header")
+        // Accessibility focus on the dropdown anchor may scroll that header to
+        // the top, disposing the preceding search item. Restore its visibility.
+        ui.scrollTo("grade-search",backwards=true);ui.click("grade-search")
         ui.replaceText("grade-search","FICTICIA")
+        trace("filtered: query entered")
         ui.scrollTo(field(2));ui.click(field(2));focused(2)
         ui.replaceText(field(2),"6");ui.imeAction(field(2));focused(1)
+        trace("filtered: next followed alphabetical IDs")
         ui.replaceText(field(1),"3,5");ui.imeAction(field(1))
         ui.waitUntil(10000){!vm.saving.value&&!ui.focused(field(1))&&!keyboardVisible()}
         assertEquals(6.0,grade(2)!!,0.0);assertEquals(3.5,grade(1)!!,0.0);assertEquals(2,audit())
         assertEquals(listOf(1,2,3),runBlocking{app.repository.dao.roster(c.id)}.sortedBy{it.number}.take(3).map{it.number})
         shot("grade-filter-last-done")
+        trace("filtered: exact values, numbers, writes and Done confirmed")
     }
 }
