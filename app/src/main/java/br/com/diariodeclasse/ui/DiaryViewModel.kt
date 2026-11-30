@@ -32,6 +32,18 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
     fun retry() = commands.retry()
     fun act(done: (() -> Unit)? = null, clearError: Boolean = true, context: String = "", key: String = java.util.UUID.randomUUID().toString(), action: suspend () -> Unit) = commands.act(done, clearError, context, key, action)
     suspend fun awaitPendingWrites() = commands.awaitPendingWrites()
+    internal val gradeSaves=GradeSaveLedger()
+    /** Same one autosave per onValueChange. Enter only observes its commit ticket. */
+    internal fun autoSaveGrade(activityId:String,studentId:String,value:Double?) {
+        val ticket=gradeSaves.begin(activityId,studentId,value)
+        try {
+            act(done={ticket.committed()}) {
+                ticket.pending()
+                try{repository.saveGrade(activityId,studentId,value)}
+                catch(e:Exception){ticket.failed();throw e}
+            }
+        }catch(e:Exception){ticket.failed();throw e}
+    }
     fun message(text: String) { messages.trySend(text) }
     fun logout() {
         if(commands.error.value!=null || commands.attendanceError.value!=null){message("Resolva ou descarte as alterações não salvas antes de sair.");return}
